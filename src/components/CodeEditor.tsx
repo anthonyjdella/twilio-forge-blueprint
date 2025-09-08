@@ -1,0 +1,131 @@
+'use client';
+
+import { useState, useRef } from 'react';
+import Editor from '@monaco-editor/react';
+
+interface CodeEditorProps {
+  initialCode?: string;
+  language?: string;
+  onCodeChange?: (code: string) => void;
+  onRunCode?: (code: string) => void;
+  isRunning?: boolean;
+  className?: string;
+}
+
+export default function CodeEditor({
+  initialCode = '',
+  language = 'javascript',
+  onCodeChange,
+  onRunCode,
+  isRunning = false,
+  className = ''
+}: CodeEditorProps) {
+  const [code, setCode] = useState(initialCode);
+  const editorRef = useRef(null);
+
+  const handleEditorChange = (value: string | undefined) => {
+    const newCode = value || '';
+    setCode(newCode);
+    onCodeChange?.(newCode);
+  };
+
+  const handleRunCode = () => {
+    onRunCode?.(code);
+  };
+
+  const handleEditorDidMount = (editor: any) => {
+    editorRef.current = editor;
+    
+    // Configure Monaco Editor
+    editor.updateOptions({
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      fontSize: 14,
+      lineHeight: 20,
+      padding: { top: 10 }
+    });
+  };
+
+  return (
+    <div className={`bg-white rounded-lg shadow border ${className}`}>
+      {/* Editor Header */}
+      <div className="flex items-center justify-between px-4 py-2 border-b bg-gray-50 rounded-t-lg">
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1">
+            <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+            <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+            <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+          </div>
+          <span className="text-sm font-medium text-gray-600 ml-2">
+            {language === 'javascript' ? 'server.js' : 'code.txt'}
+          </span>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500 capitalize">{language}</span>
+          {onRunCode && (
+            <button
+              onClick={handleRunCode}
+              disabled={isRunning}
+              className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                isRunning
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-blue-500 text-white hover:bg-blue-600'
+              }`}
+            >
+              {isRunning ? (
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                  Running...
+                </div>
+              ) : (
+                'Run Code'
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Monaco Editor */}
+      <div className="h-96">
+        <Editor
+          height="100%"
+          defaultLanguage={language}
+          value={code}
+          onChange={handleEditorChange}
+          onMount={handleEditorDidMount}
+          theme="vs-light"
+          options={{
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            fontSize: 14,
+            lineHeight: 20,
+            padding: { top: 10, bottom: 10 },
+            suggest: {
+              showKeywords: true,
+              showSnippets: true
+            },
+            quickSuggestions: {
+              other: true,
+              comments: true,
+              strings: true
+            }
+          }}
+        />
+      </div>
+
+      {/* Editor Footer */}
+      <div className="px-4 py-2 bg-gray-50 border-t rounded-b-lg">
+        <div className="flex items-center justify-between text-xs text-gray-500">
+          <span>
+            Lines: {code.split('\n').length} • Characters: {code.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <span>Press Ctrl+S to save</span>
+            {onRunCode && <span>• Ctrl+Enter to run</span>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

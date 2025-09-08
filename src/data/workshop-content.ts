@@ -1,0 +1,658 @@
+import { WorkshopStep, PhoneMessage } from '@/types';
+
+const welcomeMessages: PhoneMessage[] = [
+  {
+    id: '1',
+    type: 'text',
+    content: 'Welcome to TwiliTransit! 🚌',
+    timestamp: new Date(),
+    sender: 'bot'
+  },
+  {
+    id: '2',
+    type: 'rcs',
+    content: 'Your multi-modal transportation assistant is ready to help you navigate the city seamlessly!',
+    timestamp: new Date(),
+    sender: 'bot',
+    metadata: {
+      quickReplies: ['Plan Journey', 'View Routes', 'Settings']
+    }
+  }
+];
+
+const setupMessages: PhoneMessage[] = [
+  {
+    id: '1',
+    type: 'text',
+    content: 'Hi! I need to get to the airport',
+    timestamp: new Date(),
+    sender: 'user'
+  },
+  {
+    id: '2',
+    type: 'rcs',
+    content: 'Perfect! I can help you plan your journey to the airport. Let me find the best route for you.',
+    timestamp: new Date(),
+    sender: 'bot',
+    metadata: {
+      quickReplies: ['Downtown → Airport', 'From Current Location', 'Schedule Later']
+    }
+  }
+];
+
+const architectureMessages: PhoneMessage[] = [
+  {
+    id: '1',
+    type: 'text',
+    content: 'Downtown → Airport',
+    timestamp: new Date(),
+    sender: 'user'
+  },
+  {
+    id: '2',
+    type: 'carousel',
+    content: 'Here are your journey options:',
+    timestamp: new Date(),
+    sender: 'bot',
+    metadata: {
+      cards: [
+        {
+          title: 'Bus + Ferry + Metro',
+          description: 'Total time: 45 mins • Cost: $3.25',
+          actions: [{ label: 'Select', action: 'select_route_1' }]
+        },
+        {
+          title: 'Express Bus',
+          description: 'Total time: 35 mins • Cost: $5.50',
+          actions: [{ label: 'Select', action: 'select_route_2' }]
+        }
+      ]
+    }
+  }
+];
+
+export const workshopSteps: WorkshopStep[] = [
+    {
+        id: "welcome",
+        title: "Welcome to Forge: Messaging Reimagined",
+        description:
+            "Learn to build a multi-modal transportation assistant using Twilio RCS messaging",
+        content: `# Welcome to Forge: Messaging Reimagined
+
+In this 60-minute hands-on workshop, you'll build **TwiliTransit** - a sophisticated transportation assistant that uses RCS messaging to provide rich, interactive communication.
+
+## What You'll Build
+- Multi-channel messaging system with RCS and SMS fallback
+- Rich content templates with images, carousels, and quick replies
+- Real-time journey tracking and notifications
+- Interactive user experience across 6 journey stages
+
+## Technologies Used
+- **Twilio Messaging API** for RCS and SMS
+- **Express.js** for backend API
+- **Webhooks** for real-time communication
+- **Content Templates** for rich messaging`,
+        estimatedTime: 5,
+        phonePreview: welcomeMessages,
+        resources: [],
+    },
+    {
+        id: "prerequisites",
+        title: "Prerequisites & Setup",
+        description: "Get your development environment ready",
+        content: `# Prerequisites & Setup
+
+Before we start building, let's make sure you have everything you need.
+
+## Required Tools
+- **Node.js** (v16 or higher)
+- **Code Editor** (VS Code recommended)
+- **ngrok** for local tunneling
+- **Smartphone** with RCS capabilities
+
+## Twilio Account Setup
+1. Create a free Twilio account
+2. Get your Account SID and Auth Token
+3. Set up RCS sender (we'll guide you through this)
+
+## Development Environment
+\`\`\`bash
+# Clone the starter project
+git clone https://github.com/kaustavdm/forge-messaging-reimagined.git
+cd forge-messaging-reimagined
+
+# Install dependencies
+npm install
+
+# Copy environment variables
+cp .env.example .env
+\`\`\``,
+        estimatedTime: 10,
+        phonePreview: setupMessages,
+        prerequisites: [
+            "Twilio account created",
+            "Node.js installed",
+            "ngrok installed",
+            "RCS-capable smartphone",
+        ],
+    },
+    {
+        id: "project-overview",
+        title: "Project Architecture",
+        description: "Understanding the TwiliTransit system architecture",
+        content: `# Project Architecture
+
+## System Overview
+TwiliTransit is built with a simple but powerful architecture:
+
+\`\`\`
+User's Phone ←→ Twilio ←→ Your Express.js App ←→ Database
+\`\`\`
+
+## Key Components
+
+### 1. Express.js Backend
+- Handles webhook requests from Twilio
+- Manages user sessions and journey state
+- Serves rich content templates
+
+### 2. Twilio Integration
+- **RCS Messaging** for rich interactive content
+- **SMS Fallback** when RCS isn't available
+- **Content API** for templates and media
+
+### 3. Journey Management
+- **6 Journey Stages**: Planning → Boarding → Transfer → Crossing → Connection → Completion
+- **Session Tracking** to maintain user context
+- **Dynamic Routing** based on user responses`,
+        estimatedTime: 10,
+        phonePreview: architectureMessages,
+        codeSnippet: `// Basic Express.js setup
+const express = require('express');
+const app = express();
+
+app.use(express.urlencoded({ extended: false }));
+
+// Webhook endpoint for Twilio
+app.post('/webhook', (req, res) => {
+  const { Body, From } = req.body;
+  console.log(\`Message from \${From}: \${Body}\`);
+  
+  // Process message and respond
+  res.set('Content-Type', 'text/xml');
+  res.send('<Response></Response>');
+});
+
+app.listen(3000);`,
+    },
+    {
+        id: "journey-stage-1",
+        title: "Journey Stage 1: Trip Planning",
+        description: "Set up the initial trip planning conversation flow",
+        content: `# Journey Stage 1: Trip Planning
+
+Now let's implement the first stage of our TwiliTransit journey - helping users plan their trip.
+
+## What We're Building
+- User inputs their destination
+- System finds available routes
+- Display options with rich RCS cards
+- Handle user selection
+
+## Implementation Steps
+
+### 1. Create the Planning Handler
+\`\`\`javascript
+// Handle initial trip planning request
+function handleTripPlanning(userMessage, userPhone) {
+  if (userMessage.toLowerCase().includes('airport')) {
+    return sendRouteOptions(userPhone);
+  }
+}
+\`\`\`
+
+### 2. Send Route Options
+The system will present multiple transportation options using RCS rich cards.
+
+### 3. User Experience Flow
+1. User: "I need to get to the airport"
+2. Bot: Shows route options with times and costs
+3. User: Selects preferred route
+4. Bot: Confirms selection and moves to boarding stage`,
+        estimatedTime: 15,
+        phonePreview: [
+            {
+                id: "1",
+                type: "text",
+                content: "I need to get to the airport from downtown",
+                timestamp: new Date(),
+                sender: "user",
+            },
+            {
+                id: "2",
+                type: "carousel",
+                content:
+                    "I found 3 routes to the airport. Here are your options:",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    cards: [
+                        {
+                            title: "Express Bus",
+                            description: "🚌 Direct route • 35 min • $5.50",
+                            actions: [
+                                {
+                                    label: "Select Route",
+                                    action: "select_express",
+                                },
+                            ],
+                        },
+                        {
+                            title: "Bus + Ferry + Metro",
+                            description: "🚌⛴️🚇 Scenic route • 45 min • $3.25",
+                            actions: [
+                                {
+                                    label: "Select Route",
+                                    action: "select_mixed",
+                                },
+                            ],
+                        },
+                        {
+                            title: "Rideshare",
+                            description: "🚗 Door-to-door • 25 min • $18.00",
+                            actions: [
+                                {
+                                    label: "Select Route",
+                                    action: "select_rideshare",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            },
+        ],
+        codeSnippet: `function sendRouteOptions(userPhone) {
+  const routes = [
+    {
+      title: 'Express Bus',
+      description: '🚌 Direct route • 35 min • $5.50',
+      mediaUrl: 'https://example.com/bus.jpg'
+    },
+    {
+      title: 'Bus + Ferry + Metro', 
+      description: '🚌⛴️🚇 Scenic route • 45 min • $3.25',
+      mediaUrl: 'https://example.com/mixed.jpg'
+    }
+  ];
+
+  return twilio.messages.create({
+    from: 'whatsapp:+14155238886',
+    to: userPhone,
+    contentSid: 'HX1234567890',
+    contentVariables: JSON.stringify({ routes })
+  });
+}`,
+    },
+    {
+        id: "journey-stage-2",
+        title: "Journey Stage 2: Bus Boarding",
+        description: "Guide users through the bus boarding process",
+        content: `# Journey Stage 2: Bus Boarding
+
+After route selection, we guide users to their starting point and provide real-time boarding information.
+
+## Key Features
+- **Live location updates**
+- **Bus arrival notifications** 
+- **Boarding instructions**
+- **Digital ticket integration**
+
+## Implementation Details
+
+### Real-time Updates
+\`\`\`javascript
+function sendBoardingInfo(userPhone, route) {
+  return twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    body: \`🚌 Your bus arrives in 5 minutes at Stop #47
+    
+📍 Location: Downtown Transit Center
+🎫 Have your ticket ready
+⏰ Departure: 2:45 PM\`
+  });
+}
+\`\`\`
+
+### Boarding Confirmation
+Once the user boards, they can confirm and move to the next stage.`,
+        estimatedTime: 12,
+        phonePreview: [
+            {
+                id: "1",
+                type: "text",
+                content: "Bus + Ferry + Metro selected ✓",
+                timestamp: new Date(),
+                sender: "user",
+            },
+            {
+                id: "2",
+                type: "rcs",
+                content:
+                    "🚌 Great choice! Your bus arrives in 5 minutes at Downtown Transit Center (Stop #47). Have your ticket ready!",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: [
+                        "I'm on the bus",
+                        "Running late",
+                        "Need directions",
+                    ],
+                },
+            },
+            {
+                id: "3",
+                type: "text",
+                content: "I'm on the bus",
+                timestamp: new Date(),
+                sender: "user",
+            },
+        ],
+        codeSnippet: `// Boarding stage handler
+app.post('/webhook/boarding', (req, res) => {
+  const { Body, From } = req.body;
+  
+  if (Body === "I'm on the bus") {
+    // Move to ferry transfer stage
+    sendFerryInfo(From);
+    updateUserStage(From, 'ferry_transfer');
+  }
+  
+  res.send('<Response></Response>');
+});`,
+    },
+    {
+        id: "journey-stage-3",
+        title: "Journey Stage 3: Ferry Transfer",
+        description: "Handle the bus-to-ferry transfer process",
+        content: `# Journey Stage 3: Ferry Transfer
+
+Guide users through the transition from bus to ferry, including timing and location details.
+
+## Transfer Process
+1. **Bus arrival notification** at ferry terminal
+2. **Walking directions** to ferry dock  
+3. **Ferry schedule** and boarding info
+4. **Real-time updates** on ferry status
+
+## Code Implementation
+
+### Transfer Notification
+\`\`\`javascript
+function handleFerryTransfer(userPhone) {
+  const message = {
+    from: twilioNumber,
+    to: userPhone,
+    body: \`🚌➡️⛴️ Transfer time!
+    
+📍 Exit bus at Ferry Terminal
+🚶‍♂️ Walk 2 minutes to Dock B
+⛴️ Next ferry: 3:15 PM (8 minutes)
+🎫 Same ticket works for ferry\`
+  };
+  
+  return twilio.messages.create(message);
+}
+\`\`\`
+
+This stage demonstrates seamless multi-modal transportation coordination.`,
+        estimatedTime: 10,
+        phonePreview: [
+            {
+                id: "1",
+                type: "rcs",
+                content:
+                    "🚌➡️⛴️ Transfer time! Exit the bus at Ferry Terminal and walk 2 minutes to Dock B.",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: [
+                        "At the dock",
+                        "Need directions",
+                        "Ferry schedule",
+                    ],
+                },
+            },
+            {
+                id: "2",
+                type: "text",
+                content: "At the dock",
+                timestamp: new Date(),
+                sender: "user",
+            },
+            {
+                id: "3",
+                type: "rcs",
+                content:
+                    '⛴️ Perfect! Ferry "Sea Breeze" is boarding now at Dock B. Your ticket is valid for this ferry.',
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: [
+                        "Boarded ferry",
+                        "Still waiting",
+                        "Question",
+                    ],
+                },
+            },
+        ],
+    },
+    {
+        id: "journey-stage-4",
+        title: "Journey Stage 4: Ferry Crossing",
+        description: "Provide updates during the ferry journey",
+        content: `# Journey Stage 4: Ferry Crossing
+
+Keep users informed during their ferry journey with updates, arrival times, and preparation for the next connection.
+
+## Ferry Journey Features
+- **Departure confirmation**
+- **Journey progress updates** 
+- **Weather and scenic info**
+- **Metro connection preparation**
+
+## Enhanced User Experience
+\`\`\`javascript
+function sendFerryUpdates(userPhone) {
+  // Send periodic updates during crossing
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: \`⛴️ Halfway across the bay! 
+      
+🌊 Smooth sailing today
+📍 ETA Metro Terminal: 15 minutes  
+🚇 Metro Line 3 ready for boarding\`
+    });
+  }, 300000); // 5 minutes after departure
+}
+\`\`\`
+
+## Connection Preparation
+As the ferry approaches the destination, prepare users for their metro connection.`,
+        estimatedTime: 8,
+        phonePreview: [
+            {
+                id: "1",
+                type: "rcs",
+                content:
+                    "⛴️ Ferry departed! Enjoy the 20-minute scenic crossing. I'll update you as we approach the Metro Terminal.",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: ["Thanks", "ETA?", "Metro info"],
+                },
+            },
+            {
+                id: "2",
+                type: "rcs",
+                content:
+                    "🌊 Halfway there! Beautiful day on the water. Metro Terminal ETA: 10 minutes. Line 3 will take you directly to the airport.",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: ["Great!", "Metro schedule?", "Ticket info"],
+                },
+            },
+        ],
+    },
+    {
+        id: "journey-stage-5",
+        title: "Journey Stage 5: Metro Connection",
+        description: "Final connection to reach the airport",
+        content: `# Journey Stage 5: Metro Connection
+
+The final leg of the journey - connecting from ferry to metro and heading to the airport.
+
+## Metro Connection Process
+1. **Ferry docking notification**
+2. **Metro platform directions**
+3. **Train schedule and platform info**
+4. **Airport arrival preparation**
+
+## Implementation
+\`\`\`javascript
+function handleMetroConnection(userPhone) {
+  const metroInfo = {
+    platform: 'Platform 2',
+    line: 'Blue Line to Airport',
+    nextTrain: '4:05 PM',
+    duration: '12 minutes to airport'
+  };
+  
+  return twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    contentSid: 'metro_connection_template',
+    contentVariables: JSON.stringify(metroInfo)
+  });
+}
+\`\`\`
+
+## Final Preparations
+As users board the metro, provide airport-specific information and prepare for journey completion.`,
+        estimatedTime: 10,
+        phonePreview: [
+            {
+                id: "1",
+                type: "rcs",
+                content:
+                    "⛴️🚇 Ferry docked! Head to Platform 2 for the Blue Line. Next train to airport: 4:05 PM (3 minutes).",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: [
+                        "On metro",
+                        "Platform directions",
+                        "Ticket valid?",
+                    ],
+                },
+            },
+            {
+                id: "2",
+                type: "text",
+                content: "On metro",
+                timestamp: new Date(),
+                sender: "user",
+            },
+            {
+                id: "3",
+                type: "rcs",
+                content:
+                    "🚇✈️ Excellent! 12 minutes to airport. I'll send terminal info as we approach your final destination.",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: ["Perfect", "Terminal info", "Flight check"],
+                },
+            },
+        ],
+    },
+    {
+        id: "journey-stage-6",
+        title: "Journey Stage 6: Journey Completion",
+        description:
+            "Complete the journey with arrival confirmation and feedback",
+        content: `# Journey Stage 6: Journey Completion
+
+Successfully complete the multi-modal journey with arrival confirmation, summary, and feedback collection.
+
+## Completion Features
+- **Arrival confirmation** at airport
+- **Journey summary** with times and costs
+- **Feedback collection** for service improvement  
+- **Future journey suggestions**
+
+## Final Implementation
+\`\`\`javascript
+function completeJourney(userPhone, journeyData) {
+  const summary = {
+    totalTime: '52 minutes',
+    totalCost: '$3.25', 
+    modesUsed: ['Bus', 'Ferry', 'Metro'],
+    satisfaction: 'pending'
+  };
+  
+  return twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    contentSid: 'journey_complete_template',
+    contentVariables: JSON.stringify(summary)
+  });
+}
+\`\`\`
+
+## Workshop Completion
+Congratulations! You've built a complete multi-modal transportation assistant using Twilio RCS messaging.`,
+        estimatedTime: 8,
+        phonePreview: [
+            {
+                id: "1",
+                type: "rcs",
+                content:
+                    "🎉 Journey Complete! You've arrived at the airport. Total trip: 52 minutes for $3.25 across bus, ferry, and metro.",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    quickReplies: [
+                        "Great experience!",
+                        "Rate journey",
+                        "Save for next time",
+                    ],
+                },
+            },
+            {
+                id: "2",
+                type: "carousel",
+                content: "How was your TwiliTransit experience?",
+                timestamp: new Date(),
+                sender: "bot",
+                metadata: {
+                    cards: [
+                        {
+                            title: "⭐⭐⭐⭐⭐",
+                            description: "Excellent - would recommend!",
+                            actions: [{ label: "Submit", action: "rate_5" }],
+                        },
+                        {
+                            title: "⭐⭐⭐⭐",
+                            description: "Good - mostly satisfied",
+                            actions: [{ label: "Submit", action: "rate_4" }],
+                        },
+                    ],
+                },
+            },
+        ],
+    },
+];

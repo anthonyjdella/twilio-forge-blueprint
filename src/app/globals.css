@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #000D25;
+  --foreground: #FFFFFF;
 }
 
 @theme inline {
@@ -14,8 +14,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #000D25;
+    --foreground: #FFFFFF;
   }
 }
 
@@ -23,4 +23,266 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Prevent unwanted scrolling */
+html {
+  scroll-behavior: auto !important;
+}
+
+button:focus {
+  scroll-margin: 0 !important;
+}
+
+* {
+  scroll-margin: 0 !important;
+  scroll-padding: 0 !important;
+}
+
+/* COMPREHENSIVE TEXT VISIBILITY FIXES */
+
+/* HEADER - Force dark text on white header background */
+header.bg-white,
+header.bg-white *,
+header h1, 
+header h2, 
+header p, 
+header span, 
+header div,
+header .text-primary-navy,
+header .text-accent-gray-dark,
+header .text-sm {
+  color: #000D25 !important;
+}
+
+/* DEFAULT WHITE BACKGROUND CONTAINERS - Dark text */
+.bg-white,
+.bg-gray-100,
+.bg-gray-50,
+.bg-accent-gray-lightest {
+  color: #000D25 !important;
+}
+
+.bg-white h1, .bg-white h2, .bg-white h3, .bg-white h4, .bg-white h5, .bg-white h6,
+.bg-white p, .bg-white span, .bg-white div, .bg-white li, .bg-white label,
+.bg-gray-100 h1, .bg-gray-100 h2, .bg-gray-100 h3, .bg-gray-100 h4, .bg-gray-100 h5, .bg-gray-100 h6,
+.bg-gray-100 p, .bg-gray-100 span, .bg-gray-100 div, .bg-gray-100 li, .bg-gray-100 label,
+.bg-gray-50 h1, .bg-gray-50 h2, .bg-gray-50 h3, .bg-gray-50 h4, .bg-gray-50 h5, .bg-gray-50 h6,
+.bg-gray-50 p, .bg-gray-50 span, .bg-gray-50 div, .bg-gray-50 li, .bg-gray-50 label {
+  color: #000D25 !important;
+}
+
+/* DARK BACKGROUNDS - White text */
+.bg-twilio-gradient,
+.bg-twilio-dark-gradient,
+.bg-black,
+.bg-gray-900,
+.bg-gray-800,
+.bg-gray-700,
+.bg-primary-navy {
+  color: white !important;
+}
+
+.bg-twilio-gradient h1, .bg-twilio-gradient h2, .bg-twilio-gradient h3, .bg-twilio-gradient h4, .bg-twilio-gradient h5, .bg-twilio-gradient h6,
+.bg-twilio-gradient p, .bg-twilio-gradient span, .bg-twilio-gradient div, .bg-twilio-gradient li, .bg-twilio-gradient label,
+.bg-twilio-dark-gradient h1, .bg-twilio-dark-gradient h2, .bg-twilio-dark-gradient h3, .bg-twilio-dark-gradient h4, .bg-twilio-dark-gradient h5, .bg-twilio-dark-gradient h6,
+.bg-twilio-dark-gradient p, .bg-twilio-dark-gradient span, .bg-twilio-dark-gradient div, .bg-twilio-dark-gradient li, .bg-twilio-dark-gradient label,
+.bg-black h1, .bg-black h2, .bg-black h3, .bg-black h4, .bg-black h5, .bg-black h6,
+.bg-black p, .bg-black span, .bg-black div, .bg-black li, .bg-black label,
+.bg-gray-900 h1, .bg-gray-900 h2, .bg-gray-900 h3, .bg-gray-900 h4, .bg-gray-900 h5, .bg-gray-900 h6,
+.bg-gray-900 p, .bg-gray-900 span, .bg-gray-900 div, .bg-gray-900 li, .bg-gray-900 label,
+.bg-gray-800 h1, .bg-gray-800 h2, .bg-gray-800 h3, .bg-gray-800 h4, .bg-gray-800 h5, .bg-gray-800 h6,
+.bg-gray-800 p, .bg-gray-800 span, .bg-gray-800 div, .bg-gray-800 li, .bg-gray-800 label,
+.bg-gray-700 h1, .bg-gray-700 h2, .bg-gray-700 h3, .bg-gray-700 h4, .bg-gray-700 h5, .bg-gray-700 h6,
+.bg-gray-700 p, .bg-gray-700 span, .bg-gray-700 div, .bg-gray-700 li, .bg-gray-700 label,
+.bg-primary-navy h1, .bg-primary-navy h2, .bg-primary-navy h3, .bg-primary-navy h4, .bg-primary-navy h5, .bg-primary-navy h6,
+.bg-primary-navy p, .bg-primary-navy span, .bg-primary-navy div, .bg-primary-navy li, .bg-primary-navy label {
+  color: white !important;
+}
+
+/* NAVIGATION - Current step (Twilio red) */
+.nav-current,
+.nav-current *,
+.nav-current h1, .nav-current h2, .nav-current h3, .nav-current h4, .nav-current h5, .nav-current h6,
+.nav-current p, .nav-current span, .nav-current div, .nav-current li, .nav-current label,
+.nav-current .block, .nav-current .text-xs {
+  color: #B10F23 !important;
+}
+
+/* NAVIGATION - Completed steps (B10F23 as requested) */
+.nav-completed,
+.nav-completed *,
+.nav-completed h1, .nav-completed h2, .nav-completed h3, .nav-completed h4, .nav-completed h5, .nav-completed h6,
+.nav-completed p, .nav-completed span, .nav-completed div, .nav-completed li, .nav-completed label,
+.nav-completed .block, .nav-completed .text-xs {
+  color: #B10F23 !important;
+}
+
+/* NAVIGATION - Regular items (dark navy) */
+.bg-white nav button:not(.nav-current):not(.nav-completed),
+.bg-white nav button:not(.nav-current):not(.nav-completed) *,
+.bg-white nav button:not(.nav-current):not(.nav-completed) span,
+.bg-white nav button:not(.nav-current):not(.nav-completed) .block,
+.bg-white nav button:not(.nav-current):not(.nav-completed) .text-xs {
+  color: #000D25 !important;
+}
+
+/* PROSE CONTENT - Main content areas */
+.bg-white .prose,
+.bg-white .prose *,
+.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6,
+.prose p, .prose li, .prose span, .prose div, .prose label {
+  color: #000D25 !important;
+}
+
+/* DEFAULT ELEMENT COLORS */
+h1, h2, h3, h4, h5, h6 {
+  color: #000D25;
+}
+
+p, span, div, li, label {
+  color: #000D25;
+}
+
+/* RESOURCES SECTION - Links and text */
+.bg-white a.flex.items-center,
+.bg-white a.flex.items-center *,
+.bg-white a.flex.items-center .font-medium,
+.bg-white a.flex.items-center .text-xs {
+  color: #000D25 !important;
+}
+
+/* TAILWIND UTILITY OVERRIDES */
+.text-twilio-primary {
+  color: #000D25 !important;
+}
+
+.text-accent-gray-dark {
+  color: #000D25 !important;
+}
+
+.text-primary-navy {
+  color: #000D25 !important;
+}
+
+.text-sm.text-accent-gray-dark {
+  color: #000D25 !important;
+}
+
+/* FORCE ALL WHITE BACKGROUND CONTENT TO BE DARK */
+.bg-white * {
+  color: #000D25;
+}
+
+/* PREVENT WHITE TEXT ON WHITE BACKGROUNDS */
+.bg-white .text-white:not(.nav-current):not(.bg-twilio-gradient *):not(.bg-twilio-dark-gradient *) {
+  color: #000D25 !important;
+}
+
+/* BUTTONS */
+button {
+  color: inherit;
+}
+
+/* INPUTS */
+input, textarea, select {
+  color: #000D25;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #6B7280;
+}
+
+/* PHONE SIMULATOR - Dark mode */
+.phone-simulator-dark,
+.phone-simulator-dark *,
+.phone-simulator-dark input,
+.phone-simulator-dark span,
+.phone-simulator-dark div,
+.phone-simulator-dark p,
+.phone-simulator-dark h1,
+.phone-simulator-dark h2,
+.phone-simulator-dark h3,
+.phone-simulator-dark h4,
+.phone-simulator-dark h5,
+.phone-simulator-dark h6,
+.phone-simulator-dark li,
+.phone-simulator-dark label,
+.phone-simulator-dark button {
+  color: white !important;
+}
+
+/* PHONE SIMULATOR - Light mode */
+.phone-simulator-light,
+.phone-simulator-light *,
+.phone-simulator-light input,
+.phone-simulator-light span,
+.phone-simulator-light div,
+.phone-simulator-light p,
+.phone-simulator-light h1,
+.phone-simulator-light h2,
+.phone-simulator-light h3,
+.phone-simulator-light h4,
+.phone-simulator-light h5,
+.phone-simulator-light h6,
+.phone-simulator-light li,
+.phone-simulator-light label,
+.phone-simulator-light button {
+  color: #000D25 !important;
+}
+
+/* Phone simulator placeholders */
+.phone-simulator-dark input::placeholder {
+  color: #9CA3AF !important;
+}
+
+.phone-simulator-light input::placeholder {
+  color: #6B7280 !important;
+}
+
+/* Message bubble overrides */
+.phone-simulator-dark .bg-white,
+.phone-simulator-dark .bg-white *,
+.phone-simulator-dark .bg-gray-100,
+.phone-simulator-dark .bg-gray-100 * {
+  color: #000D25 !important;
+}
+
+.phone-simulator-light .bg-gray-700,
+.phone-simulator-light .bg-gray-700 *,
+.phone-simulator-light .bg-gray-800,
+.phone-simulator-light .bg-gray-800 *,
+.phone-simulator-light .bg-gray-900,
+.phone-simulator-light .bg-gray-900 * {
+  color: white !important;
+}
+
+/* NAVIGATION BUTTONS */
+.nav-btn-prev {
+  background-color: #F83D53 !important;
+  color: white !important;
+  border-color: #F77786 !important;
+}
+
+.nav-btn-prev:hover {
+  background-color: #DB132A !important;
+  border-color: #F83D53 !important;
+}
+
+.nav-btn-complete {
+  background-color: #F77786 !important;
+  color: white !important;
+}
+
+.nav-btn-complete:hover {
+  background-color: #F83D53 !important;
+}
+
+.nav-btn-next {
+  background-color: #F77786 !important;
+  color: white !important;
+}
+
+.nav-btn-next:hover {
+  background-color: #F83D53 !important;
 }
