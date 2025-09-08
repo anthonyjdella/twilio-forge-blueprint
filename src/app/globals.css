@@ -41,6 +41,22 @@ button:focus {
 
 /* COMPREHENSIVE TEXT VISIBILITY FIXES */
 
+/* AUTHENTICATION MODAL - Force dark text on white modal background */
+.fixed.inset-0 .bg-white h2,
+.fixed.inset-0 .bg-white label,
+.fixed.inset-0 .bg-white p,
+.fixed.inset-0 .bg-white span,
+.fixed.inset-0 .bg-white div {
+  color: #000D25 !important;
+}
+
+/* AUTHENTICATED USER SECTION - Force dark text for logged-in user info */
+header .flex.items-center.space-x-3 div,
+header .flex.items-center.space-x-3 span,
+header .flex.items-center.space-x-3 button {
+  color: #000D25 !important;
+}
+
 /* HEADER - Force dark text on white header background */
 header.bg-white,
 header.bg-white *,

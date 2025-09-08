@@ -3,14 +3,17 @@
 import { useState, useEffect } from 'react';
 import { workshopSteps } from '@/data/workshop-content';
 import { useProgressStore } from '@/stores/progress';
+import { useAuthStore } from '@/store/authStore';
 import PhoneSimulator from '@/components/PhoneSimulator';
 import CodeEditor from '@/components/CodeEditor';
 import CodeOutput from '@/components/CodeOutput';
+import { AuthModal } from '@/components/auth/AuthModal';
 import { executeWorkshopCode } from '@/utils/codeExecutor';
 import { CodeExecutionResult, PhoneMessage } from '@/types';
 
 export default function Home() {
   const { progress, setCurrentStep, markStepCompleted } = useProgressStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const currentStep = workshopSteps.find(step => step.id === progress.currentStep) || workshopSteps[0];
   const currentStepIndex = workshopSteps.findIndex(step => step.id === progress.currentStep);
   const isCurrentStepCompleted = progress.completedSteps.includes(currentStep.id);
@@ -20,6 +23,9 @@ export default function Home() {
   const [executionResult, setExecutionResult] = useState<CodeExecutionResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [liveMessages, setLiveMessages] = useState<PhoneMessage[]>(currentStep.phonePreview || []);
+  
+  // Authentication modal state
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
   // Update code when step changes
   useEffect(() => {
@@ -119,6 +125,50 @@ export default function Home() {
                                   }}
                               ></div>
                           </div>
+                          
+                          {/* Authentication Section */}
+                          {isAuthenticated && user ? (
+                              <div className="flex items-center space-x-3">
+                                  <div className="flex items-center space-x-2">
+                                      <div className="w-8 h-8 bg-twilio-gradient rounded-full flex items-center justify-center text-white text-sm font-bold">
+                                          {user.profile?.firstName?.[0] || user.email[0].toUpperCase()}
+                                      </div>
+                                      <div className="text-sm">
+                                          <div 
+                                              className="font-medium"
+                                              style={{ color: "#000D25 !important" }}
+                                          >
+                                              {user.profile?.firstName || 'User'}
+                                          </div>
+                                          <div 
+                                              className="text-xs"
+                                              style={{ color: "#000D25 !important" }}
+                                          >
+                                              {user.email}
+                                          </div>
+                                      </div>
+                                  </div>
+                                  <button
+                                      onClick={logout}
+                                      className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                                      style={{ color: "#000D25 !important" }}
+                                  >
+                                      Sign Out
+                                  </button>
+                              </div>
+                          ) : (
+                              <button
+                                  onClick={() => setIsAuthModalOpen(true)}
+                                  className="bg-accent-red-medium text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-accent-red-dark transition-colors shadow-sm"
+                                  style={{ 
+                                      backgroundColor: "#F83D53 !important",
+                                      color: "#ffffff !important",
+                                      border: "none !important"
+                                  }}
+                              >
+                                  Sign In
+                              </button>
+                          )}
                       </div>
                   </div>
               </div>
@@ -647,6 +697,13 @@ export default function Home() {
                   </div>
               </div>
           </div>
+          
+          {/* Authentication Modal */}
+          <AuthModal 
+              isOpen={isAuthModalOpen}
+              onClose={() => setIsAuthModalOpen(false)}
+              initialMode="login"
+          />
       </div>
   );
 }
