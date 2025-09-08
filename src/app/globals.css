@@ -179,6 +179,14 @@ p, span, div, li, label {
   color: #000D25 !important;
 }
 
+/* FORCE CONTEXTUAL ILLUSTRATION TITLES */
+.bg-white h3.font-bold,
+.bg-white h3[style*="000D25"],
+div.bg-white h3.font-bold,
+div.bg-white h3[style*="000D25"] {
+  color: #000D25 !important;
+}
+
 /* BUTTONS */
 button {
   color: inherit;
@@ -255,6 +263,19 @@ input::placeholder, textarea::placeholder {
 .phone-simulator-light .bg-gray-900,
 .phone-simulator-light .bg-gray-900 * {
   color: white !important;
+}
+
+/* FORCE PHONE SIMULATOR BUTTON COLORS */
+.phone-simulator-dark button,
+.phone-simulator-light button {
+  background-color: #F77786 !important;
+  color: white !important;
+  border-color: #F83D53 !important;
+}
+
+.phone-simulator-dark button:hover,
+.phone-simulator-light button:hover {
+  background-color: #F83D53 !important;
 }
 
 /* NAVIGATION BUTTONS */

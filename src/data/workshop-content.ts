@@ -77,21 +77,28 @@ export const workshopSteps: WorkshopStep[] = [
         title: "Welcome to Forge: Messaging Reimagined",
         description:
             "Learn to build a multi-modal transportation assistant using Twilio RCS messaging",
-        content: `# Welcome to Forge: Messaging Reimagined
+        content: `# TwiliTransit
 
-In this 60-minute hands-on workshop, you'll build **TwiliTransit** - a sophisticated transportation assistant that uses RCS messaging to provide rich, interactive communication.
+In this 60-minute hands-on lab, you'll build TwiliTransit - a multi-modal transportation assistant that guides passengers through a journey from TwiliTown to Signal City Market using RCS, while we talk of how other messaging channels like SMS or WhatsApp can be mixed in.
 
-## What You'll Build
-- Multi-channel messaging system with RCS and SMS fallback
-- Rich content templates with images, carousels, and quick replies
-- Real-time journey tracking and notifications
-- Interactive user experience across 6 journey stages
+## The Journey We'll Build
 
-## Technologies Used
-- **Twilio Messaging API** for RCS and SMS
-- **Express.js** for backend API
-- **Webhooks** for real-time communication
-- **Content Templates** for rich messaging`,
+Follow Alex's transportation journey with rich, contextual messaging at each step:
+
+1. Trip Planning - Initial request and bus reminder setup
+2. Bus Boarding - Real-time notifications with quick replies
+3. Ferry Transfer - Location-aware notifications with QR codes
+4. Ferry Crossing - Mid-journey engagement and next-step preparation
+5. Metro Connection - Transfer guidance with rideshare options
+6. Journey Completion - Trip summary and feedback collection
+
+
+## What You'll Learn
+- Set up and configure RCS messaging with Twilio
+- Create rich content templates using the Content API
+- Design an Express.js backend for omnichannel communication
+- Implement time-based triggers and interactive quick replies
+- Handle dynamic channel fallback and route management`,
         estimatedTime: 5,
         phonePreview: welcomeMessages,
         resources: [],

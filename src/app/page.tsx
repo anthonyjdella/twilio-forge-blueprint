@@ -92,7 +92,7 @@ export default function Home() {
                               </p>
                           </div>
                           <span className="ml-4 px-3 py-1 bg-twilio-gradient text-white text-sm rounded-full font-medium shadow-twilio">
-                              Interactive Learning
+                              Interactive Lab
                           </span>
                       </div>
                       <div className="flex items-center space-x-4">
@@ -127,7 +127,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
                   {/* Sidebar Navigation */}
-                  <div className="xl:col-span-4">
+                  <div className="xl:col-span-3">
                       <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6">
                           <div className="flex items-center mb-6">
                               <img
@@ -253,7 +253,7 @@ export default function Home() {
                           </div>
 
                           <div className="p-6">
-                              <div className="prose max-w-none">
+                              <div className="prose max-w-none space-y-4">
                                   {currentStep.content
                                       .split("\n")
                                       .map((line, index) => {
@@ -261,7 +261,8 @@ export default function Home() {
                                               return (
                                                   <h1
                                                       key={index}
-                                                      className="text-2xl font-bold mt-6 mb-4"
+                                                      className="text-3xl font-bold mt-8 mb-6 text-primary-navy border-b-2 border-accent-red-light pb-2"
+                                                      style={{ color: "#000D25 !important" }}
                                                   >
                                                       {line.slice(2)}
                                                   </h1>
@@ -269,19 +270,22 @@ export default function Home() {
                                           }
                                           if (line.startsWith("## ")) {
                                               return (
-                                                  <h2
-                                                      key={index}
-                                                      className="text-xl font-semibold mt-4 mb-3"
-                                                  >
-                                                      {line.slice(3)}
-                                                  </h2>
+                                                  <div key={index} className="mt-6 mb-4">
+                                                      <h2
+                                                          className="text-xl font-semibold mb-3 text-primary-navy bg-accent-gray-lightest px-4 py-2 rounded-lg border-l-4 border-accent-red-light"
+                                                          style={{ color: "#000D25 !important" }}
+                                                      >
+                                                          {line.slice(3)}
+                                                      </h2>
+                                                  </div>
                                               );
                                           }
                                           if (line.startsWith("### ")) {
                                               return (
                                                   <h3
                                                       key={index}
-                                                      className="text-lg font-medium mt-3 mb-2"
+                                                      className="text-lg font-medium mt-4 mb-2 text-primary-navy"
+                                                      style={{ color: "#000D25 !important" }}
                                                   >
                                                       {line.slice(4)}
                                                   </h3>
@@ -291,19 +295,40 @@ export default function Home() {
                                               return (
                                                   <li
                                                       key={index}
-                                                      className="ml-4"
+                                                      className="ml-6 mb-2 text-gray-700 flex items-start"
+                                                      style={{ color: "#000D25 !important" }}
                                                   >
+                                                      <span className="text-accent-red-light mr-2 mt-1">•</span>
                                                       {line.slice(2)}
                                                   </li>
                                               );
                                           }
+                                          if (line.match(/^\d+\./)) {
+                                              return (
+                                                  <li
+                                                      key={index}
+                                                      className="ml-6 mb-2 text-gray-700 flex items-start"
+                                                      style={{ color: "#000D25 !important" }}
+                                                  >
+                                                      <span className="text-accent-red-light mr-2 font-semibold">
+                                                          {line.match(/^\d+/)?.[0]}.
+                                                      </span>
+                                                      {line.replace(/^\d+\.\s*/, "")}
+                                                  </li>
+                                              );
+                                          }
                                           if (line.trim() === "") {
-                                              return <br key={index} />;
+                                              return <div key={index} className="h-2" />;
                                           }
                                           return (
-                                              <p key={index} className="mb-3">
-                                                  {line}
-                                              </p>
+                                              <div key={index} className="bg-gray-50 p-4 rounded-lg border-l-2 border-accent-blue mb-4">
+                                                  <p 
+                                                      className="text-gray-800 leading-relaxed"
+                                                      style={{ color: "#000D25 !important" }}
+                                                  >
+                                                      {line}
+                                                  </p>
+                                              </div>
                                           );
                                       })}
                               </div>
@@ -401,7 +426,7 @@ export default function Home() {
                   </div>
 
                   {/* Phone Simulator */}
-                  <div className="xl:col-span-3">
+                  <div className="xl:col-span-4">
                       <div className="sticky top-8 space-y-6">
                           {/* Contextual Illustrations */}
                           {currentStep.id === "welcome" && (
@@ -480,8 +505,8 @@ export default function Home() {
                                   </h3>
                               </div>
                               <p className="text-sm text-accent-gray-dark font-medium mb-6">
-                                  Interactive phone simulator showing real RCS
-                                  messages
+                                  Interactive virtual phone simulator 
+                                  showing RCS messages
                               </p>
                               <PhoneSimulator
                                   messages={liveMessages}
@@ -533,10 +558,10 @@ export default function Home() {
                                                   color: "#000D25 !important",
                                               }}
                                           >
-                                              Twilio RCS Documentation
+                                              Twilio RCS
                                           </div>
                                           <div className="text-xs text-accent-gray-dark">
-                                              External Link
+                                              Docs
                                           </div>
                                       </div>
                                   </a>
@@ -570,10 +595,11 @@ export default function Home() {
                                               Twilio Content Template Builder
                                           </div>
                                           <div className="text-xs text-accent-gray-dark">
-                                              External Link
+                                              Docs
                                           </div>
                                       </div>
                                   </a>
+
 
                                   {/* Step-specific resources if they exist */}
                                   {currentStep.resources &&

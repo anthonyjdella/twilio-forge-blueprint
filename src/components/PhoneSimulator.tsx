@@ -105,11 +105,6 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
         {/* Status Bar */}
         <div className={`px-6 py-2 flex justify-between items-center text-sm ${isDarkMode ? 'bg-black text-white' : 'bg-white text-black'}`}>
           <div className="flex items-center gap-1">
-            <div className="flex gap-1">
-              <div className={`w-4 h-2 rounded-sm ${isDarkMode ? 'bg-white' : 'bg-black'}`}></div>
-              <div className={`w-4 h-2 rounded-sm opacity-60 ${isDarkMode ? 'bg-white' : 'bg-black'}`}></div>
-              <div className={`w-4 h-2 rounded-sm opacity-30 ${isDarkMode ? 'bg-white' : 'bg-black'}`}></div>
-            </div>
             <span className="ml-2 text-xs">Twilio</span>
           </div>
           <div className="text-center">
@@ -271,11 +266,7 @@ function RCSMessage({ message, onQuickReply, isDarkMode = false }: MessageBubble
               <button
                 key={index}
                 onClick={() => onQuickReply?.(reply)}
-                className={`px-3 py-1 rounded-full text-xs border transition-all duration-200 ${
-                  isDarkMode
-                    ? 'bg-accent-red-dark text-white border-accent-red-light hover:bg-accent-red-medium'
-                    : 'bg-accent-red-light bg-opacity-10 text-twilio-primary border-accent-red-light hover:bg-opacity-20 hover:shadow-sm'
-                }`}
+                className="px-3 py-1 rounded-full text-xs border transition-all duration-200 bg-accent-red-light text-white border-accent-red-medium hover:bg-accent-red-medium hover:shadow-sm"
               >
                 {reply}
               </button>
@@ -327,7 +318,7 @@ function CarouselMessage({ message, onQuickReply, isDarkMode = false }: MessageB
                     <button
                       key={actionIndex}
                       onClick={() => onQuickReply?.(action.label)}
-                      className="px-2 py-1 bg-twilio-gradient text-white rounded text-xs hover:shadow-twilio transition-all duration-200 shadow-sm"
+                      className="px-2 py-1 bg-accent-red-light text-white rounded text-xs hover:bg-accent-red-medium hover:shadow-sm transition-all duration-200 shadow-sm"
                     >
                       {action.label}
                     </button>
