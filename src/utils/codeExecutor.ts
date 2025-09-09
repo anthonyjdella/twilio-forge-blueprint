@@ -347,34 +347,321 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
   switch (stepId) {
     case 'build-step-3-content-templates-overview':
       if (baseResult.success && (code.includes('createTwiliTransitTemplate') || code.includes('content.v1.contents.create'))) {
+        // Extract dynamic content from the actual code
+        let carouselContent = 'Hi John! Welcome to TwiliTransit! 🚎\n\nLet\'s get you to Downtown Station.';
+        let tripStartTitle = 'Trip start';
+        let tripStartDescription = 'Your trip starts from Union Square.';
+        let tripEndTitle = 'Trip end';
+        let tripEndDescription = 'Your trip ends at Downtown Station.';
+        
+        // Parse the template body text from code
+        const bodyTextMatch = code.match(/text:\s*['"`]([^'"`]+)['"`]/);
+        if (bodyTextMatch) {
+          // Replace template variables with actual values from contentVariables
+          let dynamicContent = bodyTextMatch[1];
+          
+          // Extract contentVariables from the code
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const variables: Record<string, string> = {};
+            
+            // Parse key-value pairs from contentVariables
+            const varMatches = varsContent.matchAll(/(\d+):\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              variables[match[1]] = match[2];
+            }
+            
+            // Replace template placeholders
+            Object.keys(variables).forEach(key => {
+              dynamicContent = dynamicContent.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), variables[key]);
+            });
+            
+            carouselContent = dynamicContent;
+          }
+        }
+        
+        // Parse item titles and descriptions from code
+        const tripStartTitleMatch = code.match(/id:\s*['"`]trip_start['"`][\s\S]*?title:\s*['"`]([^'"`]+)['"`]/);
+        if (tripStartTitleMatch) {
+          tripStartTitle = tripStartTitleMatch[1];
+        }
+        
+        const tripStartDescMatch = code.match(/id:\s*['"`]trip_start['"`][\s\S]*?description:\s*['"`]([^'"`]+)['"`]/);
+        if (tripStartDescMatch) {
+          let desc = tripStartDescMatch[1];
+          // Replace template variables in description
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/(\d+):\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              desc = desc.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          tripStartDescription = desc;
+        }
+        
+        const tripEndTitleMatch = code.match(/id:\s*['"`]trip_end['"`][\s\S]*?title:\s*['"`]([^'"`]+)['"`]/);
+        if (tripEndTitleMatch) {
+          tripEndTitle = tripEndTitleMatch[1];
+        }
+        
+        const tripEndDescMatch = code.match(/id:\s*['"`]trip_end['"`][\s\S]*?description:\s*['"`]([^'"`]+)['"`]/);
+        if (tripEndDescMatch) {
+          let desc = tripEndDescMatch[1];
+          // Replace template variables in description
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/(\d+):\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              desc = desc.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          tripEndDescription = desc;
+        }
+        
         return {
           ...baseResult,
           output: `${baseResult.output}\n\n🎨 Content Template Created Successfully!\n✅ TwiliTransit Trip Planner template registered\n✅ RCS carousel message sent to virtual phone`,
           phoneMessages: [{
             id: '1',
             type: 'carousel',
-            content: 'Hi John! Welcome to TwiliTransit! 🚎\n\nLet\'s get you to Downtown Station.',
+            content: carouselContent,
             timestamp: new Date(),
             sender: 'bot',
             metadata: {
               cards: [
                 {
-                  title: 'Trip start',
-                  description: 'Your trip starts from Union Square.',
+                  title: tripStartTitle,
+                  description: tripStartDescription,
                   imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-start.jpg',
                   actions: [
                     { label: 'Remind me 5 mins before', action: 'scene_1_reminder_bus' }
                   ]
                 },
                 {
-                  title: 'Trip end',
-                  description: 'Your trip ends at Downtown Station.',
+                  title: tripEndTitle,
+                  description: tripEndDescription,
                   imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-end.jpg',
                   actions: [
                     { label: 'Email me journey plan', action: 'scene_1_email_journey' }
                   ]
                 }
               ]
+            }
+          }]
+        };
+      }
+      break;
+      
+    case 'build-step-31-trip-planning-template':
+    case 'build-step-3-1-trip-planning-template':
+      if (baseResult.success && (code.includes('createTripPlanningTemplate') || code.includes('twilio/card'))) {
+        // Extract dynamic content from the actual code
+        let cardTitle = 'Hi Alex! 🚌 Welcome to TwiliTransit';
+        let cardBody = 'Let\'s help you get to Signal City Market. Your journey starts at Main St. Bus Stop. Would you like a reminder 5 minutes before the bus arrives?';
+        let actions = [
+          { label: 'Yes, remind me', action: 'REMIND_YES' },
+          { label: 'No thanks', action: 'REMIND_NO' }
+        ];
+        
+        // Parse the card title from code
+        const titleMatch = code.match(/title:\s*['"`]([^'"`]+)['"`]/);
+        if (titleMatch) {
+          let dynamicTitle = titleMatch[1];
+          
+          // Extract and apply variables
+          const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              dynamicTitle = dynamicTitle.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          cardTitle = dynamicTitle;
+        }
+        
+        // Parse the card body from code (improved regex to handle apostrophes and longer text)
+        const bodyMatch = code.match(/body:\s*['"`]((?:[^'"`\\]|\\.)*?)['"`](?=\s*[,}])/);
+        if (bodyMatch) {
+          let dynamicBody = bodyMatch[1];
+          
+          // Extract and apply variables
+          const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              dynamicBody = dynamicBody.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          cardBody = dynamicBody;
+        }
+        
+        // Parse actions from code
+        const actionsMatch = code.match(/actions:\s*\[([^\]]+)\]/s);
+        if (actionsMatch) {
+          const actionsContent = actionsMatch[1];
+          const actionMatches = actionsContent.matchAll(/\{\s*type:\s*['"`]reply['"`],\s*title:\s*['"`]([^'"`]+)['"`],\s*payload:\s*['"`]([^'"`]+)['"`]\s*\}/g);
+          const parsedActions = [];
+          for (const match of actionMatches) {
+            parsedActions.push({
+              label: match[1],
+              action: match[2]
+            });
+          }
+          if (parsedActions.length > 0) {
+            actions = parsedActions;
+          }
+        }
+        
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🎯 Trip Planning Template Created!\n✅ Scene 1 template registered\n✅ RCS card message sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'rcs',
+            content: `${cardTitle}\n\n${cardBody}`,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              quickReplies: actions.map(action => action.label)
+            }
+          }]
+        };
+      }
+      break;
+      
+    case 'build-step-32-bus-boarding-template':
+    case 'build-step-3-2-bus-boarding-template':
+      if (baseResult.success && (code.includes('createBusReminderTemplate') || code.includes('scene2_bus_reminder'))) {
+        // Extract dynamic content from the actual code
+        let cardTitle = '🚌 Bus Alert for Alex';
+        let cardBody = 'Your bus (#12) is arriving in 5 minutes at Bay 18. Let us know when you arrive!';
+        let actions = [
+          { label: 'Yes, I\'m here', action: 'ARRIVED_BUS' },
+          { label: 'No, I changed my plans', action: 'CHANGED_PLANS' },
+          { label: 'View Map & Boarding Pass', action: 'VIEW_MAP' }
+        ];
+        
+        // Parse the card title from code
+        const titleMatch = code.match(/title:\s*['"`]([^'"`]+)['"`]/);
+        if (titleMatch) {
+          let dynamicTitle = titleMatch[1];
+          
+          // Extract and apply variables
+          const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              dynamicTitle = dynamicTitle.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          cardTitle = dynamicTitle;
+        }
+        
+        // Parse the card body from code (improved regex to handle apostrophes and longer text)
+        const bodyMatch = code.match(/body:\s*['"`]((?:[^'"`\\]|\\.)*?)['"`](?=\s*[,}])/);
+        if (bodyMatch) {
+          let dynamicBody = bodyMatch[1];
+          
+          // Extract and apply variables
+          const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              dynamicBody = dynamicBody.replace(new RegExp(`\\{\\{${match[1]}\\}\\}`, 'g'), match[2]);
+            }
+          }
+          cardBody = dynamicBody;
+        }
+        
+        // Parse actions from code (handle both reply and url types)
+        const actionsMatch = code.match(/actions:\s*\[([^\]]+)\]/s);
+        if (actionsMatch) {
+          const actionsContent = actionsMatch[1];
+          const parsedActions = [];
+          
+          console.log('🔍 Debug - Actions content:', actionsContent);
+          
+          // Try to find individual action objects by splitting on closing braces
+          const actionObjects = actionsContent.split(/\},\s*\{/).map((action, index, array) => {
+            // Add back the braces that were removed by split
+            if (index === 0) return action + '}';
+            if (index === array.length - 1) return '{' + action;
+            return '{' + action + '}';
+          });
+          
+          console.log('🔍 Debug - Action objects:', actionObjects);
+          
+          for (const actionObj of actionObjects) {
+            // Parse reply actions - match specific quote types separately
+            let replyMatch = actionObj.match(/type:\s*"reply"[\s\S]*?title:\s*"([^"]*)"[\s\S]*?payload:\s*"([^"]+)"/);
+            if (replyMatch) {
+              console.log('🔍 Debug - Reply match found (double quotes):', replyMatch[1], '->', replyMatch[2]);
+              parsedActions.push({
+                label: replyMatch[1],
+                action: replyMatch[2]
+              });
+              continue;
+            }
+            
+            // Try single quotes
+            replyMatch = actionObj.match(/type:\s*'reply'[\s\S]*?title:\s*'([^']*)'[\s\S]*?payload:\s*'([^']+)'/);
+            if (replyMatch) {
+              console.log('🔍 Debug - Reply match found (single quotes):', replyMatch[1], '->', replyMatch[2]);
+              parsedActions.push({
+                label: replyMatch[1],
+                action: replyMatch[2]
+              });
+              continue;
+            }
+            
+            // Parse URL actions - match specific quote types separately
+            let urlMatch = actionObj.match(/type:\s*"url"[\s\S]*?title:\s*"([^"]*)"/);
+            if (urlMatch) {
+              console.log('🔍 Debug - URL match found (double quotes):', urlMatch[1]);
+              parsedActions.push({
+                label: urlMatch[1],
+                action: 'VIEW_MAP'
+              });
+              continue;
+            }
+            
+            // Try single quotes for URL
+            urlMatch = actionObj.match(/type:\s*'url'[\s\S]*?title:\s*'([^']*)'/);
+            if (urlMatch) {
+              console.log('🔍 Debug - URL match found (single quotes):', urlMatch[1]);
+              parsedActions.push({
+                label: urlMatch[1],
+                action: 'VIEW_MAP'
+              });
+            }
+          }
+          
+          console.log('🔍 Debug - Total parsed actions:', parsedActions.length, parsedActions);
+          
+          if (parsedActions.length > 0) {
+            actions = parsedActions;
+          }
+        }
+        
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🚌 Bus Boarding Template Created!\n✅ Scene 2 template registered\n✅ RCS boarding notification sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'rcs',
+            content: `${cardTitle}\n\n${cardBody}`,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              quickReplies: actions.map(action => action.label)
             }
           }]
         };

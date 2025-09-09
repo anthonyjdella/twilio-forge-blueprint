@@ -10,6 +10,8 @@ interface CodeEditorProps {
   onRunCode?: (code: string) => void;
   isRunning?: boolean;
   className?: string;
+  currentStepId?: string;
+  templateCode?: string;
 }
 
 export default function CodeEditor({
@@ -18,7 +20,9 @@ export default function CodeEditor({
   onCodeChange,
   onRunCode,
   isRunning = false,
-  className = ''
+  className = '',
+  currentStepId,
+  templateCode
 }: CodeEditorProps) {
   const [code, setCode] = useState(initialCode);
   const editorRef = useRef(null);
@@ -32,6 +36,27 @@ export default function CodeEditor({
   const handleRunCode = () => {
     onRunCode?.(code);
   };
+
+  const handleLoadTemplate = () => {
+    if (templateCode) {
+      setCode(templateCode);
+      onCodeChange?.(templateCode);
+    }
+  };
+
+  const handleClearCode = () => {
+    setCode('');
+    onCodeChange?.('');
+  };
+
+  // Check if this is a step that should show the Load Template button
+  const showLoadTemplateButton = (
+    currentStepId === 'build-step-3-content-templates-overview' ||
+    currentStepId === 'build-step-31-trip-planning-template' ||
+    currentStepId === 'build-step-3-1-trip-planning-template' ||
+    currentStepId === 'build-step-32-bus-boarding-template' ||
+    currentStepId === 'build-step-3-2-bus-boarding-template'
+  ) && templateCode;
 
   const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
@@ -134,12 +159,42 @@ export default function CodeEditor({
       {/* Editor Footer */}
       <div className="px-4 py-2 bg-gray-50 border-t rounded-b-lg">
         <div className="flex items-center justify-between text-xs text-gray-500">
-          <span>
-            Lines: {code.split('\n').length} • Characters: {code.length}
-          </span>
+          <button
+            onClick={handleClearCode}
+            className="px-3 py-1 bg-red-500 text-white rounded text-xs hover:bg-red-600 transition-colors font-medium"
+          >
+            Clear Code
+          </button>
           <div className="flex items-center gap-2">
-            <span>Press Ctrl+S to save</span>
-            {onRunCode && <span>• Ctrl+Enter to run</span>}
+            {showLoadTemplateButton ? (
+              <button
+                onClick={handleLoadTemplate}
+                className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 transition-colors font-medium"
+              >
+                Load Template Code
+              </button>
+            ) : onRunCode ? (
+              <button
+                onClick={handleRunCode}
+                disabled={isRunning}
+                className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                  isRunning
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-blue-500 text-white hover:bg-blue-600'
+                }`}
+              >
+                {isRunning ? (
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                    Running...
+                  </div>
+                ) : (
+                  'Run Code'
+                )}
+              </button>
+            ) : (
+              <span>Press Ctrl+S to save</span>
+            )}
           </div>
         </div>
       </div>

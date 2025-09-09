@@ -39,9 +39,188 @@ export default function Home() {
   
   const currentStep = activeWorkshopSteps.find(step => step.id === progress.currentStep) || activeWorkshopSteps[0];
   const currentStepIndex = activeWorkshopSteps.findIndex(step => step.id === progress.currentStep);
+  // If currentStepIndex is -1 (step not found), default to 0
+  const safeCurrentStepIndex = currentStepIndex === -1 ? 0 : currentStepIndex;
   const isCurrentStepCompleted = currentStep ? progress.completedSteps.includes(currentStep.id) : false;
   
   
+  // Template code for Content Templates step
+  const contentTemplateCode = `// TwiliTransit Content Template Builder API
+const client = require('twilio')(accountSid, authToken);
+
+async function createTwiliTransitTemplate() {
+  // Create content template with carousel structure
+  const contentTemplate = await client.content.v1.contents.create({
+    friendlyName: 'TwiliTransit Trip Planner',
+    language: 'en',
+    variables: {
+      1: 'User name',
+      2: 'Destination',
+      3: 'Start image',
+      4: 'Start location', 
+      5: 'End image',
+      6: 'End location'
+    },
+    types: {
+      'twilio/list-picker': {
+        body: {
+          text: 'Hi {{1}}! Welcome to TwiliTransit! 🚎\\n\\nLet\\'s get you to {{2}}.'
+        },
+        items: [
+          {
+            id: 'trip_start',
+            item: {
+              title: 'Trip start',
+              description: 'Your trip starts from {{4}}.',
+              media: {
+                url: 'https://forge-assets-5378.twil.io/twilitransit/{{3}}'
+              }
+            }
+          },
+          {
+            id: 'trip_end', 
+            item: {
+              title: 'Trip end',
+              description: 'Your trip ends at {{6}}.',
+              media: {
+                url: 'https://forge-assets-5378.twil.io/twilitransit/{{5}}'
+              }
+            }
+          }
+        ]
+      }
+    }
+  });
+
+  // Send message with content template
+  const message = await client.messages.create({
+    from: 'whatsapp:+14155238886',
+    to: 'whatsapp:+15551234567',
+    contentSid: contentTemplate.sid,
+    contentVariables: JSON.stringify({
+      1: 'John',
+      2: 'Downtown Station',
+      3: 'trip-start.jpg',
+      4: 'Union Square',
+      5: 'trip-end.jpg', 
+      6: 'Downtown Station'
+    })
+  });
+
+  console.log('TwiliTransit template sent:', message.sid);
+  return message;
+}
+
+// Execute the function
+createTwiliTransitTemplate();`;
+
+  // Template code for Build Step 3.1 - Trip Planning Template (matches GitHub content exactly)
+  const tripPlanningTemplateCode = `// Scene 1: Trip Planning - Alex decides to visit Signal City Market
+async function createTripPlanningTemplate() {
+  const contentData = {
+    friendly_name: "scene1_trip_planning",
+    language: "en",
+    variables: {
+      "1": "Alex"
+    },
+    types: {
+      "twilio/card": {
+        title: "Hi {{1}}! 🚌 Welcome to TwiliTransit",
+        body: "Let's help you get to Signal City Market. Your journey starts at Main St. Bus Stop. Would you like a reminder 5 minutes before the bus arrives?",
+        actions: [
+          {
+            type: "reply",
+            title: "Yes, remind me",
+            payload: "REMIND_YES"
+          },
+          {
+            type: "reply", 
+            title: "No thanks",
+            payload: "REMIND_NO"
+          }
+        ]
+      },
+      "twilio/text": {
+        body: "Hi {{1}}! Welcome to TwiliTransit. Let's help you get to Signal City Market. Reply YES for bus reminders or NO to skip."
+      }
+    }
+  };
+
+  try {
+    const response = await fetch('https://content.twilio.com/v1/Content', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': \`Basic \${Buffer.from(\`\${process.env.TWILIO_ACCOUNT_SID}:\${process.env.TWILIO_AUTH_TOKEN}\`).toString('base64')}\`
+      },
+      body: JSON.stringify(contentData)
+    });
+    
+    const responseData = await response.json();
+    console.log('Scene 1 - Trip planning template created:', responseData.sid);
+    return responseData.sid;
+  } catch (error) {
+    console.error('Error creating content template:', error.message);
+  }
+}`;
+
+  // Template code for Build Step 3.2 - Bus Boarding Template (matches GitHub content exactly)
+  const busBoardingTemplateCode = `// Scene 2: Bus Boarding - Alex's reminder time arrives
+async function createBusReminderTemplate() {
+  const contentData = {
+    friendly_name: "scene2_bus_reminder",
+    language: "en", 
+    variables: {
+      "1": "Alex",
+      "2": "12",
+      "3": "Bay 18"
+    },
+    types: {
+      "twilio/card": {
+        title: "🚌 Bus Alert for {{1}}",
+        body: "Your bus (#{{2}}) is arriving in 5 minutes at {{3}}. Let us know when you arrive!",
+        actions: [
+          {
+            type: "reply",
+            title: "Yes, I'm here",
+            payload: "ARRIVED_BUS"
+          },
+          {
+            type: "reply",
+            title: "No, I changed my plans",
+            payload: "CHANGED_PLANS"
+          },
+          {
+            type: "url",
+            title: "View Map & Boarding Pass",
+            url: "https://maps.google.com/?q=Main+St+Bus+Stop"
+          }
+        ]
+      },
+      "twilio/text": {
+        body: "{{1}}, your bus (#{{2}}) arrives in 5 minutes at {{3}}. Reply 'Yes, I'm here' when you arrive or 'No, I changed my plans' if needed."
+      }
+    }
+  };
+
+  try {
+    const response = await fetch('https://content.twilio.com/v1/Content', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': \`Basic \${Buffer.from(\`\${process.env.TWILIO_ACCOUNT_SID}:\${process.env.TWILIO_AUTH_TOKEN}\`).toString('base64')}\`
+      },
+      body: JSON.stringify(contentData)
+    });
+    
+    const responseData = await response.json();
+    console.log('Scene 2 - Bus reminder template created:', responseData.sid);
+    return responseData.sid;
+  } catch (error) {
+    console.error('Error creating content template:', error.message);
+  }
+}`;
+
   // Interactive coding state
   const [currentCode, setCurrentCode] = useState(currentStep?.codeSnippet || '');
   const [executionResult, setExecutionResult] = useState<CodeExecutionResult | null>(null);
@@ -62,14 +241,14 @@ export default function Home() {
   }, [currentStep]);
   
   const goToNextStep = () => {
-    if (currentStepIndex < activeWorkshopSteps.length - 1) {
-      setCurrentStep(activeWorkshopSteps[currentStepIndex + 1].id);
+    if (safeCurrentStepIndex < activeWorkshopSteps.length - 1) {
+      setCurrentStep(activeWorkshopSteps[safeCurrentStepIndex + 1].id);
     }
   };
   
   const goToPreviousStep = () => {
-    if (currentStepIndex > 0) {
-      setCurrentStep(activeWorkshopSteps[currentStepIndex - 1].id);
+    if (safeCurrentStepIndex > 0) {
+      setCurrentStep(activeWorkshopSteps[safeCurrentStepIndex - 1].id);
     }
   };
   
@@ -204,9 +383,7 @@ export default function Home() {
                                   <div className="flex items-center space-x-4">
                                       <div className="text-sm text-accent-gray-dark font-medium">
                                           Step{" "}
-                                          {activeWorkshopSteps.findIndex(
-                                              (s) => s.id === progress.currentStep
-                                          ) + 1}{" "}
+                                          {safeCurrentStepIndex + 1}{" "}
                                           of {activeWorkshopSteps.length}
                                       </div>
                                       <div className="w-32 bg-accent-gray-light rounded-full h-2 overflow-hidden">
@@ -214,11 +391,7 @@ export default function Home() {
                                               className="h-full bg-twilio-gradient transition-all duration-300"
                                               style={{
                                                   width: `${
-                                                      ((activeWorkshopSteps.findIndex(
-                                                          (s) =>
-                                                              s.id === progress.currentStep
-                                                      ) +
-                                                          1) /
+                                                      ((safeCurrentStepIndex + 1) /
                                                           activeWorkshopSteps.length) *
                                                       100
                                                   }%`,
@@ -470,7 +643,7 @@ export default function Home() {
                                   <div className="flex gap-3">
                                       <button
                                           onClick={goToPreviousStep}
-                                          disabled={currentStepIndex === 0}
+                                          disabled={safeCurrentStepIndex === 0}
                                           className="nav-btn-prev px-6 py-2 text-sm font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm"
                                       >
                                           ← Previous
@@ -491,7 +664,7 @@ export default function Home() {
                                   <button
                                       onClick={goToNextStep}
                                       disabled={
-                                          currentStepIndex ===
+                                          safeCurrentStepIndex ===
                                           activeWorkshopSteps.length - 1
                                       }
                                       className="nav-btn-next px-6 py-2 text-sm font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-twilio"
@@ -580,6 +753,13 @@ export default function Home() {
                                               onRunCode={handleRunCode}
                                               isRunning={isRunning}
                                               className="w-full min-w-0"
+                                              currentStepId={currentStep?.id}
+                                              templateCode={
+                                                currentStep?.id === 'build-step-3-content-templates-overview' ? contentTemplateCode :
+                                                (currentStep?.id === 'build-step-31-trip-planning-template' || currentStep?.id === 'build-step-3-1-trip-planning-template') ? tripPlanningTemplateCode :
+                                                (currentStep?.id === 'build-step-32-bus-boarding-template' || currentStep?.id === 'build-step-3-2-bus-boarding-template') ? busBoardingTemplateCode :
+                                                undefined
+                                              }
                                           />
                                       </div>
 
