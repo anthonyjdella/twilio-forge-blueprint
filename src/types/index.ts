@@ -13,7 +13,7 @@ export interface WorkshopStep {
 
 export interface PhoneMessage {
   id: string;
-  type: 'text' | 'rcs' | 'image' | 'carousel' | 'quick_reply';
+  type: 'text' | 'rcs' | 'image' | 'carousel' | 'quick_reply' | 'business_contact';
   content: string;
   timestamp: Date;
   sender: 'user' | 'bot';
@@ -21,6 +21,13 @@ export interface PhoneMessage {
     mediaUrl?: string;
     quickReplies?: string[];
     cards?: CarouselCard[];
+    businessInfo?: {
+      name: string;
+      description: string;
+      logo: string;
+      banner: string;
+      verified: boolean;
+    };
   };
 }
 
@@ -28,7 +35,7 @@ export interface CarouselCard {
   title: string;
   description: string;
   imageUrl?: string;
-  actions?: { label: string; action: string }[];
+  actions?: { label: string; action: string; url?: string }[];
 }
 
 export interface Resource {

@@ -405,6 +405,289 @@ export class GitHubContentService {
   }
 
   private static generatePhonePreview(title: string, description: string): PhoneMessage[] {
+    const titleLower = title.toLowerCase();
+    
+    console.log(`🎯 generatePhonePreview called with title: "${title}"`);
+    console.log(`🎯 Title lower: "${titleLower}"`);
+    console.log(`🎯 Contains 'content template': ${titleLower.includes('content template')}`);
+    console.log(`🎯 Contains 'build step 3': ${titleLower.includes('build step 3')}`);
+    console.log(`🎯 Contains 'overview': ${titleLower.includes('overview')}`);
+    
+    // Custom phone preview messages based on content type
+    if (titleLower.includes('content template') || titleLower.includes('content templates')) {
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: 'Test the content template',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'carousel',
+          content: 'Hi John! Welcome to TwiliTransit! 🚎\n\nLet\'s get you to Downtown Station.',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            cards: [
+              {
+                title: 'Trip start',
+                description: 'Your trip starts from Union Square.',
+                imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-start.jpg',
+                actions: [
+                  { label: 'Remind me 5 mins before', action: 'scene_1_reminder_bus' }
+                ]
+              },
+              {
+                title: 'Trip end',
+                description: 'Your trip ends at Downtown Station.',
+                imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-end.jpg',
+                actions: [
+                  { label: 'Email me journey plan', action: 'scene_1_email_journey' }
+                ]
+              }
+            ]
+          }
+        }
+      ];
+    }
+    
+    if (titleLower.includes('prerequisite') || titleLower.includes('requirement') || titleLower.includes('pre-requisite')) {
+      return [
+        {
+          id: '1', 
+          type: 'text',
+          content: 'I need help setting up.',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'rcs',
+          content: 'Follow these steps in the prerequisites, reach out if you need help! 📋',
+          timestamp: new Date(),
+          sender: 'bot'
+        }
+      ];
+    }
+    
+    if (titleLower.includes('overview')) {
+      return [
+        {
+          id: '1',
+          type: 'text', 
+          content: 'What are we building?',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'rcs',
+          content: 'Welcome to TwiliTransit! 🚌 We\'ll build a smart transit messaging system together.',
+          timestamp: new Date(),
+          sender: 'bot'
+        }
+      ];
+    }
+    
+    if (titleLower.includes('useful links') || titleLower.includes('useful link')) {
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: 'Show me helpful resources',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'carousel',
+          content: 'Here are the key resources for this workshop! 📚',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            cards: [
+              {
+                title: 'RCS Documentation',
+                description: 'Rich messaging guide',
+                actions: [{ 
+                  label: 'View Docs', 
+                  action: 'open_url',
+                  url: 'https://www.twilio.com/docs/messaging/channels/rcs'
+                }]
+              },
+              {
+                title: 'RCS Onboarding',
+                description: 'Setup guide',
+                actions: [{ 
+                  label: 'Get Started', 
+                  action: 'open_url',
+                  url: 'https://www.twilio.com/docs/rcs/onboarding'
+                }]
+              },
+              {
+                title: 'Messaging Services',
+                description: 'Service configuration',
+                actions: [{ 
+                  label: 'Learn More', 
+                  action: 'open_url',
+                  url: 'https://www.twilio.com/docs/messaging/services'
+                }]
+              },
+              {
+                title: 'Demo Assets',
+                description: 'Workshop resources',
+                actions: [{ 
+                  label: 'Access Assets', 
+                  action: 'open_url',
+                  url: 'https://forge-assets-5378.twil.io/index.html'
+                }]
+              }
+            ]
+          }
+        }
+      ];
+    }
+    
+    if (titleLower.includes('build step')) {
+      const stepNumber = title.match(/(\d+)/)?.[1] || '';
+      
+      // Special handling for Build Step 2 - show RCS business contact view
+      if (stepNumber === '2' && titleLower.includes('rcs sender')) {
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Show me the RCS sender setup',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'business_contact',
+            content: 'TwiliTransit RCS Business Profile',
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              businessInfo: {
+                name: 'TwiliTransit',
+                description: 'The best fictional, personalised mass-transit service in town.',
+                logo: 'https://forge-assets-5378.twil.io/twilitransit/logo-224x224.png',
+                banner: 'https://forge-assets-5378.twil.io/twilitransit/banner-1440x448.jpg',
+                verified: true
+              }
+            }
+          }
+        ];
+      }
+      
+      // Special handling for Build Step 3 - show Content Templates with carousel
+      if ((stepNumber === '3' && titleLower.includes('content template')) || titleLower.includes('content templates overview')) {
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Create transit content templates',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'carousel',
+            content: 'Here are your TwiliTransit content templates! 🚌✨',
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              cards: [
+                {
+                  title: 'Trip Planning',
+                  description: 'Smart route recommendations and scheduling',
+                  imageUrl: 'https://forge-assets-5378.twil.io/trip-planning.jpg',
+                  actions: [
+                    { label: 'Plan Route', action: 'plan_route' },
+                    { label: 'Set Reminder', action: 'set_reminder' }
+                  ]
+                },
+                {
+                  title: 'Live Updates',
+                  description: 'Real-time delays and arrival notifications',
+                  imageUrl: 'https://forge-assets-5378.twil.io/live-updates.jpg',
+                  actions: [
+                    { label: 'Track Bus', action: 'track_bus' },
+                    { label: 'Get Updates', action: 'get_updates' }
+                  ]
+                },
+                {
+                  title: 'Boarding Pass',
+                  description: 'Digital tickets and boarding information',
+                  imageUrl: 'https://forge-assets-5378.twil.io/boarding-pass.jpg',
+                  actions: [
+                    { label: 'Show Ticket', action: 'show_ticket' },
+                    { label: 'Transfer Info', action: 'transfer_info' }
+                  ]
+                }
+              ]
+            }
+          }
+        ];
+      }
+      
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: `Ready for step ${stepNumber}`,
+          timestamp: new Date(), 
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'rcs',
+          content: `Let's implement ${title}! Copy the code examples and test them in the editor. 💻`,
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            quickReplies: ['Copy code', 'Run test', 'Need help']
+          }
+        }
+      ];
+    }
+    
+    if (titleLower.includes('content template')) {
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: 'Testing message templates',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'carousel',
+          content: 'Let\'s create rich message templates! 🎨',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            cards: [
+              {
+                title: 'Trip Planning',
+                description: 'Route selection templates',
+                actions: [{ label: 'Create', action: 'create_trip' }]
+              },
+              {
+                title: 'Boarding Info', 
+                description: 'Arrival notifications',
+                actions: [{ label: 'Create', action: 'create_boarding' }]
+              }
+            ]
+          }
+        }
+      ];
+    }
+    
+    // Default phone preview for other content
     return [
       {
         id: '1',
@@ -513,11 +796,86 @@ export class GitHubContentService {
     
     // Extract code snippets
     const codeBlocks = this.extractCodeBlocks(sectionContent);
-    const mainCodeSnippet = codeBlocks.find(block => 
+    let mainCodeSnippet = codeBlocks.find(block => 
       ['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(block.language?.toLowerCase() || '')
     ) || codeBlocks.find(block => 
       ['bash', 'shell', 'sh'].includes(block.language?.toLowerCase() || '')
     ) || codeBlocks[0]; // fallback to first code block
+    
+    // Special pre-filled code for Content Templates
+    if (title.toLowerCase().includes('content template') || title.toLowerCase().includes('content templates')) {
+      mainCodeSnippet = {
+        language: 'javascript',
+        code: `// TwiliTransit Content Template Builder API
+const client = require('twilio')(accountSid, authToken);
+
+async function createTwiliTransitTemplate() {
+  // Create content template with carousel structure
+  const contentTemplate = await client.content.v1.contents.create({
+    friendlyName: 'TwiliTransit Trip Planner',
+    language: 'en',
+    variables: {
+      1: 'User name',
+      2: 'Destination',
+      3: 'Start image',
+      4: 'Start location', 
+      5: 'End image',
+      6: 'End location'
+    },
+    types: {
+      'twilio/list-picker': {
+        body: {
+          text: 'Hi {{1}}! Welcome to TwiliTransit! 🚎\\n\\nLet\\'s get you to {{2}}.'
+        },
+        items: [
+          {
+            id: 'trip_start',
+            item: {
+              title: 'Trip start',
+              description: 'Your trip starts from {{4}}.',
+              media: {
+                url: 'https://forge-assets-5378.twil.io/twilitransit/{{3}}'
+              }
+            }
+          },
+          {
+            id: 'trip_end', 
+            item: {
+              title: 'Trip end',
+              description: 'Your trip ends at {{6}}.',
+              media: {
+                url: 'https://forge-assets-5378.twil.io/twilitransit/{{5}}'
+              }
+            }
+          }
+        ]
+      }
+    }
+  });
+
+  // Send message with content template
+  const message = await client.messages.create({
+    from: 'whatsapp:+14155238886',
+    to: 'whatsapp:+15551234567',
+    contentSid: contentTemplate.sid,
+    contentVariables: JSON.stringify({
+      1: 'John',
+      2: 'Downtown Station',
+      3: 'trip-start.jpg',
+      4: 'Union Square',
+      5: 'trip-end.jpg', 
+      6: 'Downtown Station'
+    })
+  });
+
+  console.log('TwiliTransit template sent:', message.sid);
+  return message;
+}
+
+// Execute the function
+createTwiliTransitTemplate();`
+      };
+    }
     
     // Extract prerequisites if this is a prerequisites section
     let prerequisites: string[] | undefined = undefined;
@@ -526,7 +884,10 @@ export class GitHubContentService {
     }
     
     // Extract resources/links
-    const resources = this.extractLinks(sectionContent);
+    const resources = this.extractLinks(sectionContent).map(link => ({
+      ...link,
+      type: 'external' as const
+    }));
     
     // Estimate time based on content
     const estimatedTime = this.estimateTime(sectionContent, title);

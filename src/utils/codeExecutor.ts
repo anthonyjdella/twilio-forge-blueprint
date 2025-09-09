@@ -44,9 +44,17 @@ function convertTwilioMessageToPhoneMessage(twilioMsg: any, index: number): Phon
           metadata = {
             quickReplies: Array.isArray(replies) ? replies : [replies]
           };
+          // If there's also a message, use it as content
+          if (variables.message) {
+            content = variables.message;
+          }
         }
         // Handle structured content with variables
         else {
+          // If there's a direct message field, use it
+          if (variables.message) {
+            content = variables.message;
+          }
           // Replace placeholders in content
           Object.keys(variables).forEach(key => {
             content = content.replace(new RegExp(`{{${key}}}`, 'g'), variables[key]);
@@ -140,6 +148,9 @@ function createSafeExecutionContext() {
         if (options.contentSid) {
           outputLines.push(`  ContentSid: ${options.contentSid}`);
         }
+        if (options.contentVariables) {
+          outputLines.push(`  ContentVariables: ${typeof options.contentVariables === 'string' ? options.contentVariables : JSON.stringify(options.contentVariables)}`);
+        }
         
         // Store message details for phone simulation
         if (!twilioMessages) {
@@ -155,6 +166,32 @@ function createSafeExecutionContext() {
         });
         
         return Promise.resolve({ sid: 'SM' + Math.random().toString(36).substr(2, 32) });
+      }
+    },
+    content: {
+      v1: {
+        contents: {
+          create: (options: any) => {
+            outputLines.push(`📋 Twilio Content Template created:`);
+            outputLines.push(`  FriendlyName: ${options.friendlyName || '[missing]'}`);
+            outputLines.push(`  Language: ${options.language || '[missing]'}`);
+            if (options.variables) {
+              outputLines.push(`  Variables: ${JSON.stringify(options.variables, null, 2)}`);
+            }
+            if (options.types) {
+              outputLines.push(`  Types: ${Object.keys(options.types).join(', ')}`);
+            }
+            
+            const templateSid = 'HX' + Math.random().toString(36).substr(2, 32);
+            outputLines.push(`  Generated SID: ${templateSid}`);
+            
+            return Promise.resolve({ 
+              sid: templateSid,
+              friendlyName: options.friendlyName,
+              language: options.language
+            });
+          }
+        }
       }
     }
   };
@@ -192,7 +229,10 @@ function createSafeExecutionContext() {
       case 'express':
         return () => mockApp;
       case 'twilio':
-        return () => mockTwilio;
+        return (accountSid: string, authToken: string) => {
+          outputLines.push(`🔐 Twilio client initialized with Account SID: ${accountSid}`);
+          return mockTwilio;
+        };
       default:
         outputLines.push(`📦 Module loaded: ${module}`);
         return {};
@@ -208,6 +248,9 @@ function createSafeExecutionContext() {
     process: {
       env: { NODE_ENV: 'development' }
     },
+    // Global variables for Twilio code
+    accountSid: 'ACxxxxx_workshop_demo_account',
+    authToken: 'workshop_demo_token',
     setTimeout,
     setInterval,
     clearTimeout,
@@ -240,7 +283,7 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
     
     // Create a function that runs the code in the safe context
     const safeEval = new Function(
-      'console', 'twilio', 'app', 'express', 'require', 'process',
+      'console', 'twilio', 'app', 'express', 'require', 'process', 'accountSid', 'authToken',
       'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
       'Date', 'Math', 'JSON', 'parseInt', 'parseFloat', 'isNaN',
       'Number', 'String', 'Boolean', 'Array', 'Object',
@@ -258,7 +301,7 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
 
     // Execute the code
     const result = safeEval(
-      context.console, context.twilio, context.app, context.express, context.require, context.process,
+      context.console, context.twilio, context.app, context.express, context.require, context.process, context.accountSid, context.authToken,
       context.setTimeout, context.setInterval, context.clearTimeout, context.clearInterval,
       context.Date, context.Math, context.JSON, context.parseInt, context.parseFloat, context.isNaN,
       context.Number, context.String, context.Boolean, context.Array, context.Object,
@@ -302,6 +345,42 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
   
   // Add step-specific enhancements
   switch (stepId) {
+    case 'build-step-3-content-templates-overview':
+      if (baseResult.success && (code.includes('createTwiliTransitTemplate') || code.includes('content.v1.contents.create'))) {
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🎨 Content Template Created Successfully!\n✅ TwiliTransit Trip Planner template registered\n✅ RCS carousel message sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'carousel',
+            content: 'Hi John! Welcome to TwiliTransit! 🚎\n\nLet\'s get you to Downtown Station.',
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              cards: [
+                {
+                  title: 'Trip start',
+                  description: 'Your trip starts from Union Square.',
+                  imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-start.jpg',
+                  actions: [
+                    { label: 'Remind me 5 mins before', action: 'scene_1_reminder_bus' }
+                  ]
+                },
+                {
+                  title: 'Trip end',
+                  description: 'Your trip ends at Downtown Station.',
+                  imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-end.jpg',
+                  actions: [
+                    { label: 'Email me journey plan', action: 'scene_1_email_journey' }
+                  ]
+                }
+              ]
+            }
+          }]
+        };
+      }
+      break;
+      
     case 'journey-stage-1':
       if (baseResult.success && code.includes('sendRouteOptions')) {
         return {
