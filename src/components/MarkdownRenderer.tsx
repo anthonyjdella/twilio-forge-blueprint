@@ -21,6 +21,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
       return '';
     }
     
+    
     // Handle non-string content by converting it
     let processedContent = content;
     
@@ -84,9 +85,11 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
         /<h3([^>]*)>(.*?)<\/h3>/g, 
         '<h3 class="text-lg font-medium mt-4 mb-2 text-primary-navy">$2</h3>'
       );
+      // h4-h6 styling is handled by CSS - no inline classes needed
+      // Remove any existing classes to let CSS take over
       styledResult = styledResult.replace(
         /<h([4-6])([^>]*)>(.*?)<\/h[4-6]>/g, 
-        '<h$1 class="text-base font-medium mt-3 mb-2 text-gray-800">$3</h$1>'
+        '<h$1>$3</h$1>'
       );
       
       // Style links
@@ -113,7 +116,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           const displayLang = lang || 'code';
           const isShell = ['bash', 'sh', 'shell', 'zsh'].includes(lang);
           
-          return `<div class="mb-8 rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
+          return `<div class="rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
             <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">
               <div class="flex items-center space-x-3">
                 <div class="flex space-x-2">
@@ -125,11 +128,23 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
               </div>
               <div class="text-gray-400 text-xs font-mono">${displayLang}</div>
             </div>
-            <pre class="bg-gray-900 text-green-400 p-6 overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content"><code class="font-mono text-green-400 terminal-code">${decodedContent}</code></pre>
+            <pre class="bg-gray-900 text-white overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content" style="margin-top: 80px !important; padding: 24px !important; color: white !important;"><code class="font-mono text-white terminal-code" style="padding-left: 16px !important; display: block !important; color: white !important;">${decodedContent}</code></pre>
           </div>`;
         }
       );
       
+      // Remove any empty paragraphs or paragraphs that might contain only terminal blocks
+      styledResult = styledResult.replace(
+        /<p[^>]*>\s*<div[^>]*class="[^"]*terminal-block[^"]*"[^>]*>/g,
+        '<div class="rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">'
+      );
+      
+      // Remove any closing </p> tags that might be after terminal blocks
+      styledResult = styledResult.replace(
+        /<\/div>\s*<\/p>/g,
+        '</div>'
+      );
+
       // Style paragraphs - NO INLINE STYLES (AFTER code block processing)
       styledResult = styledResult.replace(
         /<p([^>]*)>/g, 
@@ -148,7 +163,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
             .replace(/&quot;/g, '"')
             .replace(/&#x27;/g, "'");
           
-          return `<div class="mb-8 rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
+          return `<div class="rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
             <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">
               <div class="flex items-center space-x-3">
                 <div class="flex space-x-2">
@@ -160,7 +175,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
               </div>
               <div class="text-gray-400 text-xs font-mono">bash</div>
             </div>
-            <pre class="bg-gray-900 text-green-400 p-6 overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content"><code class="font-mono text-green-400 terminal-code">${decodedContent}</code></pre>
+            <pre class="bg-gray-900 text-white overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content" style="margin-top: 80px !important; padding: 24px !important; color: white !important;"><code class="font-mono text-white terminal-code" style="padding-left: 16px !important; display: block !important; color: white !important;">${decodedContent}</code></pre>
           </div>`;
         }
       );

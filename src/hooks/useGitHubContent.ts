@@ -70,12 +70,10 @@ export function useGitHubContent(options: UseGitHubContentOptions): UseGitHubCon
       console.error('🔗 Error message:', errorMessage);
       setError(errorMessage);
       
-      // Use fallback content if available
-      if (fallbackContent.length > 0) {
-        console.log('🔗 Using fallback content due to error');
-        setContent(fallbackContent);
-        setIsUsingFallback(true);
-      }
+      // No fallback content - keep empty array to force GitHub source
+      console.log('🔗 No fallback content configured - GitHub source required');
+      setContent([]);
+      setIsUsingFallback(false);
     } finally {
       console.log('🔗 fetchContent finished, setting isLoading to false');
       setIsLoading(false);

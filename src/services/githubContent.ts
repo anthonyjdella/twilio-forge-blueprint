@@ -23,7 +23,7 @@ interface ParsedSection {
 
 export class GitHubContentService {
   private static cache = new Map<string, { content: WorkshopStep[]; timestamp: number }>();
-  private static CACHE_DURATION = 300000; // 5 minutes
+  private static CACHE_DURATION = 0; // 0 seconds - disable cache for debugging
 
   static async fetchWorkshopContent(config: GitHubContentConfig): Promise<WorkshopStep[]> {
     const cacheKey = `${config.owner}/${config.repo}/${config.path}`;
@@ -376,8 +376,32 @@ export class GitHubContentService {
   }
 
   private static processMarkdownLinks(content: string): string {
-    // Keep markdown links as-is for proper rendering
-    return content;
+    // Convert relative image paths to GitHub raw URLs
+    const { GITHUB_CONFIG } = require('@/config/github');
+    
+    let processedContent = content;
+    
+    // Pattern 1: ./path/to/image.png
+    processedContent = processedContent.replace(
+      /!\[([^\]]*)\]\(\.\/([^)]+)\)/g,
+      (match, altText, relativePath) => {
+        const githubRawUrl = `https://raw.githubusercontent.com/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/${GITHUB_CONFIG.branch}/${relativePath}`;
+        console.log(`🖼️ Converting image: ./${relativePath} -> ${githubRawUrl}`);
+        return `![${altText}](${githubRawUrl})`;
+      }
+    );
+    
+    // Pattern 2: path/to/image.png (no leading ./)
+    processedContent = processedContent.replace(
+      /!\[([^\]]*)\]\((?!https?:\/\/)([^./][^)]+\.(png|jpg|jpeg|gif|svg|webp))\)/gi,
+      (match, altText, relativePath) => {
+        const githubRawUrl = `https://raw.githubusercontent.com/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/${GITHUB_CONFIG.branch}/${relativePath}`;
+        console.log(`🖼️ Converting image: ${relativePath} -> ${githubRawUrl}`);
+        return `![${altText}](${githubRawUrl})`;
+      }
+    );
+    
+    return processedContent;
   }
 
   private static generatePhonePreview(title: string, description: string): PhoneMessage[] {
@@ -412,102 +436,346 @@ export class GitHubContentService {
   }
 
   private static createWorkshopStepsFromGitHub(content: string, frontmatter: any): WorkshopStep[] {
-    console.log('🎯 Creating workshop steps from GitHub content');
+    console.log('🎯 Creating dynamic workshop steps from GitHub content');
     
-    // Import the fallback workshop steps structure
-    const { workshopSteps } = require('@/data/workshop-content');
-    const updatedSteps = [...workshopSteps];
+    // Parse ALL level-2 sections dynamically from GitHub content
+    return this.parseDynamicSections(content, frontmatter);
+  }
+  
+  private static parseDynamicSections(content: string, frontmatter: any): WorkshopStep[] {
+    console.log('🔄 Parsing dynamic sections from GitHub content');
     
-    console.log('🎯 Original workshop steps count:', workshopSteps.length);
-    console.log('🎯 Steps with codeSnippet:', workshopSteps.filter((step: any) => step.codeSnippet).map((step: any) => step.id));
+    // Find all ## sections in order
+    const sectionRegex = /^## (.+)$/gm;
+    const sections: Array<{ title: string; index: number }> = [];
+    let match;
     
-    // Map GitHub sections to workshop steps - only update content, preserve all other properties
-    const sectionMappings = [
-      {
-        stepIndex: 0,
-        sectionRegex: /## Workshop Overview\s*\n([\s\S]*?)(?=\n##|\n#|$)/,
-        stepId: 'welcome'
-      },
-      {
-        stepIndex: 1,
-        sectionRegex: /## Pre-requisites\s*\n([\s\S]*?)(?=\n##|\n#|$)/,
-        stepId: 'prerequisites'
-      },
-      {
-        stepIndex: 2,
-        sectionRegex: /## Build\s*\n([\s\S]*?)(?=### 1\. Bootstrap|$)/,
-        stepId: 'project-overview'
-      },
-      {
-        stepIndex: 3,
-        sectionRegex: /### 1\. Bootstrap\s*\n([\s\S]*?)(?=### 2\.|$)/,
-        stepId: 'journey-stage-1'
-      },
-      {
-        stepIndex: 4,
-        sectionRegex: /### 2\. Set Up RCS Sender and Messaging Service\s*\n([\s\S]*?)(?=### 3\.|$)/,
-        stepId: 'journey-stage-2'
-      },
-      {
-        stepIndex: 5,
-        sectionRegex: /### 3\. Create Content Templates Based on Journey Scenes\s*\n([\s\S]*?)(?=### 4\.|$)/,
-        stepId: 'journey-stage-3'
-      },
-      {
-        stepIndex: 6,
-        sectionRegex: /### 4\. Build the Webhook Handler\s*\n([\s\S]*?)(?=### 5\.|$)/,
-        stepId: 'journey-stage-4'
-      },
-      {
-        stepIndex: 7,
-        sectionRegex: /### 5\. Implement Journey Flow Functions\s*\n([\s\S]*?)(?=### 6\.|$)/,
-        stepId: 'journey-stage-5'
-      },
-      {
-        stepIndex: 8,
-        sectionRegex: /### 6\. Add Journey Progression Logic\s*\n([\s\S]*?)(?=### 7\.|$)/,
-        stepId: 'journey-stage-6'
+    while ((match = sectionRegex.exec(content)) !== null) {
+      sections.push({
+        title: match[1].trim(),
+        index: match.index
+      });
+    }
+    
+    console.log('🔄 Found sections:', sections.map(s => s.title));
+    
+    const workshopSteps: WorkshopStep[] = [];
+    
+    // Process each section
+    for (let i = 0; i < sections.length; i++) {
+      const section = sections[i];
+      const nextSection = sections[i + 1];
+      
+      // Extract content from current section to next section (or end of document)
+      const startIndex = section.index;
+      const endIndex = nextSection ? nextSection.index : content.length;
+      const fullSectionContent = content.substring(startIndex, endIndex);
+      
+      // Remove the section heading from content (everything after the first line)
+      const sectionLines = fullSectionContent.split('\n');
+      const sectionContent = sectionLines.slice(1).join('\n').trim();
+      
+      // Special handling for Build section - split into numbered subsections
+      if (section.title === 'Build') {
+        const buildSteps = this.parseBuildSubsections(sectionContent);
+        workshopSteps.push(...buildSteps);
+        console.log(`🔄 Split Build section into ${buildSteps.length} subsections`);
+      } else {
+        // Create workshop step from this section normally
+        const step = this.createStepFromSection(section.title, sectionContent, workshopSteps.length);
+        workshopSteps.push(step);
+        console.log(`🔄 Created step ${workshopSteps.length}: "${step.title}" (${sectionContent.length} chars)`);
       }
-    ];
+    }
     
-    // Process each section mapping - Update content AND extract code snippets from GitHub
-    sectionMappings.forEach(({ stepIndex, sectionRegex, stepId }) => {
-      const sectionMatch = content.match(sectionRegex);
-      if (sectionMatch && sectionMatch[1]) {
-        const sectionContent = sectionMatch[1].trim();
-        console.log(`🎯 Found ${stepId} section:`, sectionContent.length, 'chars');
-        
-        if (stepIndex < updatedSteps.length && updatedSteps[stepIndex].id === stepId) {
-          // Extract code snippets from the GitHub content
-          const codeBlocks = this.extractCodeBlocks(sectionContent);
-          const mainCodeSnippet = codeBlocks.find(block => 
-            ['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(block.language?.toLowerCase() || '')
-          ) || codeBlocks.find(block => 
-            ['bash', 'shell', 'sh'].includes(block.language?.toLowerCase() || '')
-          ) || codeBlocks[0]; // fallback to first code block
-
-          // Update content and add code snippet if found, preserve everything else
-          updatedSteps[stepIndex] = {
-            ...updatedSteps[stepIndex], // Keep all original properties
-            content: sectionContent,    // Update content from GitHub
-            ...(mainCodeSnippet?.code && { codeSnippet: mainCodeSnippet.code }) // Add code snippet if found
-          };
-          console.log(`🎯 Updated step ${stepIndex} (${stepId}) with GitHub content`);
-          console.log(`🎯 Code snippet ${mainCodeSnippet?.code ? 'extracted' : 'not found'} for ${stepId}`);
-          console.log(`🎯 Preserved properties:`, Object.keys(updatedSteps[stepIndex]));
-        }
+    console.log('🔄 Dynamic parsing complete:', workshopSteps.length, 'steps created');
+    return workshopSteps;
+  }
+  
+  private static createStepFromSection(title: string, sectionContent: string, index: number): WorkshopStep {
+    // Generate a clean ID from the title
+    const id = this.generateSlug(title);
+    
+    // Special handling for Workshop Overview - use generic description
+    let description: string;
+    let finalContent: string;
+    
+    if (title === 'Workshop Overview') {
+      // Use generic description for Workshop Overview, keep all content
+      description = 'Get an overview of the workshop objectives and what you\'ll build';
+      finalContent = sectionContent; // Keep full content including intro paragraph
+    } else {
+      // For other sections, extract description and remove duplication as before
+      const rawDescription = this.extractRawDescription(sectionContent, title);
+      finalContent = this.removeDescriptionFromContent(sectionContent, rawDescription);
+      description = this.processDescriptionMarkdown(rawDescription);
+    }
+    
+    // Extract code snippets
+    const codeBlocks = this.extractCodeBlocks(sectionContent);
+    const mainCodeSnippet = codeBlocks.find(block => 
+      ['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(block.language?.toLowerCase() || '')
+    ) || codeBlocks.find(block => 
+      ['bash', 'shell', 'sh'].includes(block.language?.toLowerCase() || '')
+    ) || codeBlocks[0]; // fallback to first code block
+    
+    // Extract prerequisites if this is a prerequisites section
+    let prerequisites: string[] | undefined = undefined;
+    if (title.toLowerCase().includes('prerequisite') || title.toLowerCase().includes('requirement')) {
+      prerequisites = this.extractAllListItems(sectionContent);
+    }
+    
+    // Extract resources/links
+    const resources = this.extractLinks(sectionContent);
+    
+    // Estimate time based on content
+    const estimatedTime = this.estimateTime(sectionContent, title);
+    
+    // Generate phone preview
+    const phonePreview = this.generatePhonePreview(title, description);
+    
+    return {
+      id,
+      title,
+      description,
+      content: this.processMarkdownLinks(finalContent),
+      estimatedTime,
+      phonePreview,
+      ...(mainCodeSnippet?.code && { codeSnippet: mainCodeSnippet.code }),
+      ...(prerequisites && prerequisites.length > 0 && { prerequisites }),
+      ...(resources.length > 0 && { resources })
+    };
+  }
+  
+  private static extractRawDescription(content: string, title: string): string {
+    const lines = content.split('\n');
+    
+    // Look for first substantial paragraph
+    for (const line of lines) {
+      const trimmed = line.trim();
+      
+      // Skip empty lines, headings, lists, code blocks, and short lines
+      if (trimmed && 
+          !trimmed.startsWith('#') && 
+          !trimmed.startsWith('- ') && 
+          !trimmed.startsWith('* ') && 
+          !trimmed.match(/^\d+\./) &&
+          !trimmed.startsWith('>') &&
+          !trimmed.startsWith('```') &&
+          trimmed.length > 30) {
+        // Return raw description (no markdown processing yet)
+        return trimmed;
       }
-    });
+    }
     
-    console.log('🎯 Returning', updatedSteps.length, 'workshop steps');
-    console.log('🎯 Final steps with codeSnippet:', updatedSteps.filter((step: any) => step.codeSnippet).map((step: any) => step.id));
-    return updatedSteps;
+    // Fallback description based on title
+    return `Learn about ${title.toLowerCase()}`;
+  }
+  
+  private static processDescriptionMarkdown(text: string): string {
+    // Process basic markdown formatting for descriptions
+    return text
+      // Bold: **text** -> <strong>text</strong>
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      // Italic: *text* -> <em>text</em>
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      // Inline code: `code` -> <code>code</code>
+      .replace(/`([^`]+)`/g, '<code class="bg-gray-100 text-red-600 px-1 py-0.5 rounded text-sm font-mono">$1</code>')
+      // Basic links: [text](url) -> <a href="url">text</a>
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline">$1</a>');
+  }
+  
+  private static estimateTime(content: string, title: string): number {
+    // Check for explicit time mentions
+    const timeMatch = content.match(/(?:time|duration|estimate|takes?)[:\s]*([\d]+)\s*(?:min|minutes?|hrs?|hours?)/i);
+    if (timeMatch) {
+      let time = parseInt(timeMatch[1]);
+      if (content.match(/(?:hrs?|hours?)/i)) {
+        time = time * 60;
+      }
+      return time;
+    }
+    
+    // Estimate based on content characteristics
+    const wordCount = content.split(/\s+/).length;
+    const hasCode = content.includes('```');
+    const hasLists = content.includes('- ') || content.includes('* ');
+    
+    let estimatedTime = 5; // base time
+    
+    if (wordCount > 100) estimatedTime += 5;
+    if (wordCount > 300) estimatedTime += 5;
+    if (wordCount > 600) estimatedTime += 10;
+    if (hasCode) estimatedTime += 10;
+    if (hasLists) estimatedTime += 5;
+    
+    // Special cases based on title
+    if (title.toLowerCase().includes('overview')) estimatedTime = Math.max(estimatedTime, 10);
+    if (title.toLowerCase().includes('prerequisite')) estimatedTime = Math.max(estimatedTime, 15);
+    if (title.toLowerCase().includes('build')) estimatedTime = Math.max(estimatedTime, 20);
+    if (title.toLowerCase().includes('testing')) estimatedTime = Math.max(estimatedTime, 15);
+    
+    return estimatedTime;
+  }
+  
+  private static parseBuildSubsections(buildContent: string): WorkshopStep[] {
+    console.log('🏗️ Parsing Build subsections');
+    
+    // Find all ### numbered subsections (### 2., ### 3., etc.)
+    const subsectionRegex = /^### (\d+)\.\s*(.+?)$/gm;
+    const subsections: Array<{ number: number; title: string; index: number }> = [];
+    let match;
+    
+    while ((match = subsectionRegex.exec(buildContent)) !== null) {
+      subsections.push({
+        number: parseInt(match[1]),
+        title: match[2].trim(),
+        index: match.index
+      });
+    }
+    
+    console.log('🏗️ Found Build subsections:', subsections.map(s => `${s.number}. ${s.title}`));
+    
+    if (subsections.length === 0) {
+      // If no numbered subsections found, return the whole Build as one step
+      return [this.createStepFromSection('Build', buildContent, 0)];
+    }
+    
+    const buildSteps: WorkshopStep[] = [];
+    
+    // Process each subsection
+    for (let i = 0; i < subsections.length; i++) {
+      const subsection = subsections[i];
+      const nextSubsection = subsections[i + 1];
+      
+      // Extract content from current subsection to next subsection (or end of build content)
+      const startIndex = subsection.index;
+      const endIndex = nextSubsection ? nextSubsection.index : buildContent.length;
+      const fullSubsectionContent = buildContent.substring(startIndex, endIndex);
+      
+      // Remove the subsection heading from content (everything after the first line)
+      const subsectionLines = fullSubsectionContent.split('\n');
+      const subsectionContent = subsectionLines.slice(1).join('\n').trim();
+      
+      // Create title with step number
+      const stepTitle = `Build Step ${subsection.number}: ${subsection.title}`;
+      
+      // Special handling for Build Step 3 - split by scenes
+      if (subsection.number === 3 && subsection.title.includes('Content Templates')) {
+        const sceneSteps = this.parseContentTemplateScenes(subsectionContent, subsection.number);
+        buildSteps.push(...sceneSteps);
+        console.log(`🏗️ Split Build Step 3 into ${sceneSteps.length} scene steps`);
+      } else {
+        // Create workshop step from this subsection normally
+        const step = this.createStepFromSection(stepTitle, subsectionContent, buildSteps.length);
+        buildSteps.push(step);
+        console.log(`🏗️ Created Build step ${subsection.number}: "${stepTitle}" (${subsectionContent.length} chars)`);
+      }
+    }
+    
+    return buildSteps;
+  }
+  
+  private static parseContentTemplateScenes(contentTemplateContent: string, stepNumber: number): WorkshopStep[] {
+    console.log('🎬 Parsing Content Template scenes');
+    
+    // Find all #### Scene subsections (#### Scene 1: Trip Planning Template, etc.)
+    const sceneRegex = /^#### Scene (\d+):\s*(.+?)$/gm;
+    const scenes: Array<{ 
+      sceneNumber: number; 
+      title: string; 
+      index: number 
+    }> = [];
+    let match;
+    
+    while ((match = sceneRegex.exec(contentTemplateContent)) !== null) {
+      scenes.push({
+        sceneNumber: parseInt(match[1]),
+        title: match[2].trim(),
+        index: match.index
+      });
+    }
+    
+    console.log('🎬 Found scenes:', scenes.map(s => `Scene ${s.sceneNumber}: ${s.title}`));
+    
+    if (scenes.length === 0) {
+      // If no scenes found, return the whole content as one step
+      return [this.createStepFromSection(`Build Step ${stepNumber}: Create Content Templates`, contentTemplateContent, 0)];
+    }
+    
+    const sceneSteps: WorkshopStep[] = [];
+    
+    // Add intro content before first scene as overview step
+    const firstSceneIndex = scenes[0].index;
+    const introContent = contentTemplateContent.substring(0, firstSceneIndex).trim();
+    
+    if (introContent.length > 50) {
+      const overviewStep = this.createStepFromSection(
+        `Build Step ${stepNumber}: Content Templates Overview`, 
+        introContent, 
+        0
+      );
+      sceneSteps.push(overviewStep);
+      console.log(`🎬 Created overview step: "Content Templates Overview" (${introContent.length} chars)`);
+    }
+    
+    // Process each scene
+    for (let i = 0; i < scenes.length; i++) {
+      const scene = scenes[i];
+      const nextScene = scenes[i + 1];
+      
+      // Extract content from current scene to next scene (or end of content)
+      const startIndex = scene.index;
+      const endIndex = nextScene ? nextScene.index : contentTemplateContent.length;
+      const fullSceneContent = contentTemplateContent.substring(startIndex, endIndex);
+      
+      // Remove the scene heading from content (everything after the first line)
+      const sceneLines = fullSceneContent.split('\n');
+      const sceneContent = sceneLines.slice(1).join('\n').trim();
+      
+      // Create title with scene number
+      const sceneTitle = `Build Step ${stepNumber}.${scene.sceneNumber}: ${scene.title}`;
+      
+      // Create workshop step from this scene
+      const step = this.createStepFromSection(sceneTitle, sceneContent, sceneSteps.length);
+      sceneSteps.push(step);
+      
+      console.log(`🎬 Created scene ${scene.sceneNumber}: "${sceneTitle}" (${sceneContent.length} chars)`);
+    }
+    
+    return sceneSteps;
+  }
+  
+  private static removeDescriptionFromContent(content: string, description: string): string {
+    if (!description || description.length < 30) {
+      return content;
+    }
+    
+    // Find the description line in the content and remove it
+    const lines = content.split('\n');
+    const filteredLines: string[] = [];
+    let descriptionRemoved = false;
+    
+    for (const line of lines) {
+      const trimmed = line.trim();
+      
+      // If this line matches our description and we haven't removed it yet
+      if (!descriptionRemoved && trimmed === description) {
+        descriptionRemoved = true;
+        continue; // Skip this line
+      }
+      
+      filteredLines.push(line);
+    }
+    
+    return filteredLines.join('\n').trim();
   }
 
   static clearCache(): void {
     console.log('🧹 Clearing GitHub content cache');
     this.cache.clear();
   }
+  
 
   static async getRawContent(config: GitHubContentConfig): Promise<string> {
     const url = `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch || 'main'}/${config.path}`;

@@ -134,8 +134,11 @@ input::placeholder, textarea::placeholder {
 .bg-gray-900 .text-white,
 .bg-gray-900 .text-white *,
 .bg-gray-900 pre,
+.bg-gray-900 pre *,
 .bg-gray-900 span,
-.bg-gray-900 div {
+.bg-gray-900 div,
+.bg-gray-900 code,
+.bg-gray-900 code * {
   color: white !important;
 }
 
@@ -168,7 +171,7 @@ input::placeholder, textarea::placeholder {
   color: inherit !important;
 }
 
-/* Terminal window styling with maximum specificity - Force green text everywhere */
+/* Terminal window styling with maximum specificity - Force white text everywhere */
 .markdown-content .terminal-block,
 .markdown-content .terminal-block *,
 .markdown-content .terminal-block pre,
@@ -190,22 +193,78 @@ input::placeholder, textarea::placeholder {
 .terminal-code,
 .terminal-code * {
   background-color: #111827 !important;
-  color: #10b981 !important;
+  color: white !important;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
   white-space: pre-wrap !important;
 }
 
-/* Remove top spacing from terminal blocks */
-.markdown-content .terminal-block,
-.terminal-block,
-div.terminal-block {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
+/* TERMINAL BLOCK CONTAINER FIX */
+.terminal-block {
+  margin: 0 0 2rem 0 !important;
+  padding: 0 !important;
+  display: block !important;
+  position: relative !important;
 }
 
-/* MAXIMUM SPECIFICITY - TERMINAL GREEN TEXT OVERRIDE */
+/* FORCE header to stick to the very top */
+.terminal-block > div:first-child {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+  z-index: 1 !important;
+}
+
+/* Adjust the terminal content to account for absolute positioned header */
+.terminal-block > pre,
+.terminal-block pre,
+.markdown-content .terminal-block > pre,
+.markdown-content .terminal-block pre {
+  margin-top: 80px !important; /* Make room for the header + spacing */
+  padding: 24px !important; /* Add padding around the code */
+}
+
+/* Remove space from any parent element that contains terminal blocks */
+.markdown-content *:has(.terminal-block) {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Target specific scenarios that might cause spacing */
+.markdown-content p .terminal-block,
+.markdown-content div .terminal-block {
+  margin-top: 0 !important;
+}
+
+
+/* Remove bottom margin from content immediately before terminal blocks */
+.markdown-content p + .terminal-block,
+.markdown-content h1 + .terminal-block,
+.markdown-content h2 + .terminal-block,
+.markdown-content h3 + .terminal-block,
+.markdown-content h4 + .terminal-block,
+.markdown-content h5 + .terminal-block,
+.markdown-content h6 + .terminal-block,
+.markdown-content ul + .terminal-block,
+.markdown-content ol + .terminal-block,
+.markdown-content blockquote + .terminal-block,
+.markdown-content div + .terminal-block {
+  margin-top: 0 !important;
+}
+
+
+/* Override any global paragraph margins that might affect terminal positioning */
+.markdown-content p:last-of-type {
+  margin-bottom: 0 !important;
+}
+
+/* MAXIMUM SPECIFICITY - TERMINAL WHITE TEXT OVERRIDE */
 div.terminal-block pre code,
 div.terminal-block pre code *,
 .markdown-content div.terminal-block pre code,
@@ -217,8 +276,16 @@ div.terminal-block pre code *,
 html .markdown-content .terminal-block pre code,
 html .markdown-content .terminal-block pre code *,
 body .markdown-content .terminal-block pre code,
-body .markdown-content .terminal-block pre code * {
-  color: #10b981 !important;
+body .markdown-content .terminal-block pre code *,
+.terminal-content,
+.terminal-content *,
+.terminal-code,
+.terminal-code *,
+.markdown-content .terminal-content,
+.markdown-content .terminal-content *,
+.markdown-content .terminal-code,
+.markdown-content .terminal-code * {
+  color: white !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -230,7 +297,7 @@ body .markdown-content .terminal-block pre code * {
 [class*="terminal-"] pre code *,
 .markdown-content [class*="terminal-"] pre code,
 .markdown-content [class*="terminal-"] pre code * {
-  color: #10b981 !important;
+  color: white !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -246,7 +313,7 @@ code.terminal-code,
 code.terminal-code *,
 .markdown-content code.terminal-code,
 .markdown-content code.terminal-code * {
-  color: #10b981 !important;
+  color: white !important;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
   border: none !important;
   outline: none !important;
@@ -362,6 +429,27 @@ div.terminal-block div.bg-green-500 {
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
   font-size: 0.875em !important;
   border: 1px solid #e5e7eb !important;
+}
+
+/* CODE OUTPUT COMPONENT - FORCE WHITE TEXT IN TERMINAL OUTPUT ONLY */
+/* Target CodeOutput component specifically by its structure */
+.bg-gray-900.rounded-lg,
+.bg-gray-900.rounded-lg *,
+.bg-gray-900.rounded-lg div,
+.bg-gray-900.rounded-lg div *,
+.bg-gray-900.rounded-lg pre,
+.bg-gray-900.rounded-lg pre *,
+.bg-gray-900.rounded-lg span,
+.bg-gray-900.rounded-lg span * {
+  color: white !important;
+}
+
+/* Override specific color classes only within CodeOutput terminal */
+.bg-gray-900.rounded-lg .text-green-400,
+.bg-gray-900.rounded-lg .text-red-400,
+.bg-gray-900.rounded-lg .text-red-100,
+.bg-gray-900.rounded-lg .text-gray-300 {
+  color: white !important;
 }
 
 /* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */
@@ -503,14 +591,40 @@ div.terminal-block div.bg-green-500 {
   margin-bottom: 0.5rem;
 }
 
-.markdown-content h4,
-.markdown-content h5,
+.markdown-content h4 {
+  color: #000D25 !important;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  padding-left: 0.5rem;
+  border-left: 3px solid #F22F46;
+  background: linear-gradient(90deg, rgba(242, 47, 70, 0.05) 0%, transparent 100%);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+}
+
+.markdown-content h5 {
+  color: #000D25 !important;
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid #F77786;
+  position: relative;
+}
+
 .markdown-content h6 {
   color: #000D25 !important;
   font-size: 1rem;
-  font-weight: 500;
-  margin-top: 0.75rem;
+  font-weight: 600;
+  margin-top: 1rem;
   margin-bottom: 0.5rem;
+  text-decoration: underline;
+  text-decoration-color: #F22F46;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .markdown-content p {
@@ -533,25 +647,50 @@ div.terminal-block div.bg-green-500 {
   margin-bottom: 0.5rem;
 }
 
+/* Override Tailwind prose styles for lists */
+.prose.markdown-content ol,
 .markdown-content ol {
-  list-style-type: decimal;
+  list-style-type: decimal !important;
+  list-style-position: outside !important;
+  padding-left: 2rem !important;
+  margin: 1.5rem 0 !important;
+  counter-reset: none !important;
 }
 
+.prose.markdown-content ul,
 .markdown-content ul {
-  list-style-type: disc;
+  list-style-type: disc !important;
+  list-style-position: outside !important; 
+  padding-left: 2rem !important;
+  margin: 1.5rem 0 !important;
 }
 
+.prose.markdown-content ol li,
 .markdown-content ol li {
-  list-style: none;
-  margin-left: -1.5rem;
+  margin: 0.75rem 0 !important;
+  padding-left: 0.5rem !important;
+  list-style-type: decimal !important;
+  display: list-item !important;
+  position: relative !important;
 }
 
+.prose.markdown-content ul li,
+.markdown-content ul li {
+  margin: 0.75rem 0 !important;
+  padding-left: 0.5rem !important;
+  list-style-type: disc !important;
+  display: list-item !important;
+  position: relative !important;
+}
+
+/* Special handling for checkbox lists (task lists) */
+.prose.markdown-content ul li:has(input[type="checkbox"]),
 .markdown-content ul li:has(input[type="checkbox"]) {
-  list-style: none;
-  margin-left: -1.5rem;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
+  list-style: none !important;
+  margin-left: -1.5rem !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.5rem !important;
 }
 
 .markdown-content input[type="checkbox"] {

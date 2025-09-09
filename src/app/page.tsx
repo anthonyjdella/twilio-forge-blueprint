@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { workshopSteps } from '@/data/workshop-content';
+// Remove hardcoded workshop steps - using GitHub content only
 import { useProgressStore } from '@/stores/progress';
 import { useAuthStore } from '@/store/authStore';
 import { useGitHubContent } from '@/hooks/useGitHubContent';
@@ -21,7 +21,7 @@ export default function Home() {
   // Memoize the GitHub config to prevent re-renders
   const githubConfig = useMemo(() => ({
     ...GITHUB_CONFIG,
-    fallbackContent: workshopSteps
+    fallbackContent: [] // No fallback content - GitHub only
   }), []);
   
   // GitHub content with fallback to static content
@@ -34,19 +34,19 @@ export default function Home() {
     refresh: refreshContent
   } = useGitHubContent(githubConfig);
 
-  // Use GitHub content if available, otherwise fallback to static
-  const activeWorkshopSteps = githubContent.length > 0 ? githubContent : workshopSteps;
+  // Use GitHub content only
+  const activeWorkshopSteps = githubContent;
   
   const currentStep = activeWorkshopSteps.find(step => step.id === progress.currentStep) || activeWorkshopSteps[0];
   const currentStepIndex = activeWorkshopSteps.findIndex(step => step.id === progress.currentStep);
-  const isCurrentStepCompleted = progress.completedSteps.includes(currentStep.id);
+  const isCurrentStepCompleted = currentStep ? progress.completedSteps.includes(currentStep.id) : false;
   
   
   // Interactive coding state
-  const [currentCode, setCurrentCode] = useState(currentStep.codeSnippet || '');
+  const [currentCode, setCurrentCode] = useState(currentStep?.codeSnippet || '');
   const [executionResult, setExecutionResult] = useState<CodeExecutionResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const [liveMessages, setLiveMessages] = useState<PhoneMessage[]>(currentStep.phonePreview || []);
+  const [liveMessages, setLiveMessages] = useState<PhoneMessage[]>(currentStep?.phonePreview || []);
   
   // Authentication modal state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -56,9 +56,9 @@ export default function Home() {
   
   // Update code when step changes
   useEffect(() => {
-    setCurrentCode(currentStep.codeSnippet || '');
+    setCurrentCode(currentStep?.codeSnippet || '');
     setExecutionResult(null);
-    setLiveMessages(currentStep.phonePreview || []);
+    setLiveMessages(currentStep?.phonePreview || []);
   }, [currentStep]);
   
   const goToNextStep = () => {
@@ -80,7 +80,7 @@ export default function Home() {
   const handleRunCode = async (code: string) => {
     setIsRunning(true);
     try {
-      const result = await executeWorkshopCode(currentStep.id, code);
+      const result = await executeWorkshopCode(currentStep?.id || 'unknown', code);
       setExecutionResult(result);
       
       // Update phone messages if execution was successful and returned new messages
@@ -96,6 +96,26 @@ export default function Home() {
       setIsRunning(false);
     }
   };
+
+  // Show loading state if no content is available yet
+  if (!currentStep || activeWorkshopSteps.length === 0) {
+    return (
+      <div className="min-h-screen bg-primary-navy flex items-center justify-center">
+        <div className="text-center">
+          <div className="mb-4">
+            <img src="/logo-twilio-red (1).png" alt="Twilio Logo" className="h-12 w-auto mx-auto mb-4" />
+          </div>
+          {isLoadingContent ? (
+            <div className="text-white">Loading workshop content from GitHub...</div>
+          ) : contentError ? (
+            <div className="text-red-400">Error loading content: {contentError}</div>
+          ) : (
+            <div className="text-white">No workshop content available</div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
       <div className="min-h-screen bg-primary-navy">
@@ -398,9 +418,8 @@ export default function Home() {
                                           style={{
                                               color: "#000D25 !important",
                                           }}
-                                      >
-                                          {currentStep.description}
-                                      </p>
+                                          dangerouslySetInnerHTML={{ __html: currentStep.description }}
+                                      />
                                   </div>
                                   <div className="ml-6 flex flex-col items-end space-y-2">
                                       {currentStep.estimatedTime && (
@@ -425,9 +444,6 @@ export default function Home() {
 
                               {currentStep.prerequisites && (
                                   <div className="mt-6">
-                                      <h3 className="text-lg font-medium mb-3">
-                                          Prerequisites Checklist
-                                      </h3>
                                       <div className="space-y-2">
                                           {currentStep.prerequisites.map(
                                               (prereq, index) => (

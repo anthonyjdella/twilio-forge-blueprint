@@ -105,14 +105,14 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
       <div className="p-4 font-mono text-sm min-h-32 max-h-64 overflow-y-auto">
         {result?.success ? (
           <div className="space-y-1">
-            <div className="text-green-400">$ node server.js</div>
+            <div className="text-white" style={{ color: '#ffffff !important' }}>$ node server.js</div>
             <pre className="whitespace-pre-wrap text-white" style={{ color: '#ffffff !important' }}>
               {displayedOutput}
             </pre>
             {currentLine > 0 && (
               <div className="flex items-center gap-2 mt-2">
                 <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                <span className="text-green-400 text-xs">
+                <span className="text-white text-xs" style={{ color: '#ffffff !important' }}>
                   Code executed successfully
                 </span>
               </div>
@@ -120,13 +120,13 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
           </div>
         ) : (
           <div className="space-y-1">
-            <div className="text-red-400">$ node server.js</div>
-            <pre className="whitespace-pre-wrap text-red-100">
+            <div className="text-white" style={{ color: '#ffffff !important' }}>$ node server.js</div>
+            <pre className="whitespace-pre-wrap text-white" style={{ color: '#ffffff !important' }}>
               {result?.error}
             </pre>
             <div className="flex items-center gap-2 mt-2">
               <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-              <span className="text-red-400 text-xs">
+              <span className="text-white text-xs" style={{ color: '#ffffff !important' }}>
                 Execution failed
               </span>
             </div>
