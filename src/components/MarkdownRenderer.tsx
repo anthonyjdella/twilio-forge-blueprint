@@ -15,14 +15,16 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
     setIsClient(true);
   }, []);
 
-  // Add copy functionality to terminal blocks after render
+  // Syntax highlighting will be handled by Prism.js
+
+  // Add copy functionality and syntax highlighting to terminal blocks after render
   useEffect(() => {
     if (!isClient) return;
 
     const addCopyButtons = () => {
       const terminalBlocks = document.querySelectorAll('.terminal-block');
       
-      terminalBlocks.forEach((block) => {
+      terminalBlocks.forEach((block, index) => {
         // Skip if copy button already exists
         if (block.querySelector('.copy-button')) return;
         
@@ -31,6 +33,33 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
         
         if (header && codeElement) {
           const codeText = codeElement.textContent || '';
+          
+          // Check if this is a JavaScript code block
+          const langIndicator = header.querySelector('.text-gray-400');
+          const language = langIndicator?.textContent?.toLowerCase() || '';
+          const isJavaScript = ['javascript', 'js', 'jsx', 'typescript', 'ts', 'tsx'].includes(language);
+          
+          // Decode HTML entities for pattern matching  
+          const tempDiv = document.createElement('div');
+          tempDiv.innerHTML = codeText;
+          const decodedText = tempDiv.textContent || tempDiv.innerText || codeText;
+          
+          // Apply Prism.js syntax highlighting for JavaScript code
+          if (isJavaScript && codeElement && !codeElement.classList.contains('prism-highlighted')) {
+            // Dynamic import of Prism.js to avoid SSR issues
+            import('prismjs').then(async (Prism) => {
+              // Import JavaScript language support
+              await import('prismjs/components/prism-javascript');
+              
+              // Get the code text and clean it
+              const codeText = codeElement.textContent || '';
+              
+              // Apply Prism syntax highlighting
+              const highlightedCode = Prism.default.highlight(codeText, Prism.default.languages.javascript, 'javascript');
+              codeElement.innerHTML = highlightedCode;
+              codeElement.classList.add('prism-highlighted');
+            }).catch(console.error);
+          }
           
           // Create copy button
           const copyButton = document.createElement('button');
@@ -61,11 +90,10 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
             }
           });
           
-          // Find the language indicator and add button right after it
-          const languageIndicator = header.querySelector('.text-gray-400');
-          if (languageIndicator && languageIndicator.parentNode) {
+          // Find the language indicator and add button right after it (reuse langIndicator)
+          if (langIndicator && langIndicator.parentNode) {
             // Insert the copy button directly after the language indicator
-            languageIndicator.parentNode.insertBefore(copyButton, languageIndicator.nextSibling);
+            langIndicator.parentNode.insertBefore(copyButton, langIndicator.nextSibling);
           }
         }
       });
@@ -164,7 +192,7 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
       styledResult = styledResult.replace(
         /<pre><code class="language-([^"]*)">([\s\S]*?)<\/code><\/pre>/g,
         (_match: string, lang: string, codeContent: string) => {
-          const decodedContent = codeContent
+          let decodedContent = codeContent
             .replace(/&amp;/g, '&')
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')
@@ -177,6 +205,9 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
           
           const displayLang = lang || 'code';
           const isShell = ['bash', 'sh', 'shell', 'zsh'].includes(lang);
+          const isJavaScript = ['javascript', 'js', 'jsx', 'typescript', 'ts', 'tsx'].includes(lang);
+          
+          // Syntax highlighting will be applied via DOM manipulation after render
           
           return `<div class="rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
             <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">
@@ -218,12 +249,14 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
       styledResult = styledResult.replace(
         /<pre><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g,
         (_match: string, _attrs: string, codeContent: string) => {
-          const decodedContent = codeContent
+          let decodedContent = codeContent
             .replace(/&amp;/g, '&')
             .replace(/&lt;/g, '<')
             .replace(/&gt;/g, '>')
             .replace(/&quot;/g, '"')
             .replace(/&#x27;/g, "'");
+          
+          // Syntax highlighting will be applied via DOM manipulation after render
           
           return `<div class="rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
             <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">

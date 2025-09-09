@@ -171,33 +171,37 @@ input::placeholder, textarea::placeholder {
   color: inherit !important;
 }
 
-/* Terminal window styling with maximum specificity - Force white text everywhere */
+/* Terminal window styling with maximum specificity - Force white text everywhere EXCEPT syntax highlighting */
 .markdown-content .terminal-block,
-.markdown-content .terminal-block *,
 .markdown-content .terminal-block pre,
-.markdown-content .terminal-block pre *,
 .markdown-content .terminal-block pre code,
-.markdown-content .terminal-block pre code *,
 .markdown-content .terminal-content,
-.markdown-content .terminal-content *,
 .markdown-content .terminal-code,
-.markdown-content .terminal-code *,
 .terminal-block,
-.terminal-block *,
 .terminal-block pre,
-.terminal-block pre *,
 .terminal-block pre code,
-.terminal-block pre code *,
 .terminal-content,
-.terminal-content *,
-.terminal-code,
-.terminal-code * {
+.terminal-code {
   background-color: #111827 !important;
   color: white !important;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
   white-space: pre-wrap !important;
+}
+
+/* Apply white color to all terminal elements EXCEPT Prism.js token spans */
+.markdown-content .terminal-block *:not([class*="token"]),
+.markdown-content .terminal-block pre *:not([class*="token"]),
+.markdown-content .terminal-block pre code *:not([class*="token"]),
+.markdown-content .terminal-content *:not([class*="token"]),
+.markdown-content .terminal-code *:not([class*="token"]),
+.terminal-block *:not([class*="token"]),
+.terminal-block pre *:not([class*="token"]),
+.terminal-block pre code *:not([class*="token"]),
+.terminal-content *:not([class*="token"]),
+.terminal-code *:not([class*="token"]) {
+  color: white !important;
 }
 
 /* TERMINAL BLOCK CONTAINER FIX */
@@ -474,6 +478,46 @@ div.terminal-block div.bg-green-500 {
 .terminal-block .copy-button:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(156, 163, 175, 0.3);
+}
+
+/* Prism.js syntax highlighting in terminal blocks */
+.terminal-block .token.keyword {
+  color: #c792ea !important; /* Purple for keywords */
+}
+
+.terminal-block .token.string {
+  color: #c3e88d !important; /* Light green for strings */
+}
+
+.terminal-block .token.number {
+  color: #f78c6c !important; /* Orange for numbers */
+}
+
+.terminal-block .token.comment {
+  color: #546e7a !important; /* Gray for comments */
+  font-style: italic;
+}
+
+.terminal-block .token.function {
+  color: #82aaff !important; /* Light blue for functions */
+}
+
+.terminal-block .token.property {
+  color: #ffcb6b !important; /* Yellow for properties */
+}
+
+.terminal-block .token.operator {
+  color: #89ddff !important; /* Light blue for operators */
+}
+
+.terminal-block .token.punctuation {
+  color: #ffffff !important; /* White for punctuation */
+}
+
+.terminal-block .token.boolean,
+.terminal-block .token.null,
+.terminal-block .token.undefined {
+  color: #ff9cac !important; /* Pink for boolean/null/undefined */
 }
 
 /* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */
