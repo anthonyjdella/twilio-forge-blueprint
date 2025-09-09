@@ -120,6 +120,25 @@ input::placeholder, textarea::placeholder {
   opacity: 0.6;
 }
 
+/* TERMINAL OUTPUT - EXCEPTION TO DARK BLUE RULE */
+.bg-gray-900 .text-white,
+.bg-gray-900 .text-white *,
+.bg-gray-900 pre,
+.bg-gray-900 span,
+.bg-gray-900 div {
+  color: white !important;
+}
+
+/* SPECIFIC TERMINAL COMPONENT OVERRIDE */
+[class*="bg-gray-900"] *[style*="color: #ffffff"],
+[class*="bg-gray-900"] *[style*="color: white"],
+[class*="bg-gray-900"] .text-white,
+[class*="bg-gray-900"] pre,
+[class*="bg-gray-900"] span,
+[class*="bg-gray-900"] div {
+  color: white !important;
+}
+
 /* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */
 .phone-simulator-dark,
 .phone-simulator-dark *,

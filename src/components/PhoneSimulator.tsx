@@ -99,7 +99,7 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
   };
 
   return (
-    <div className={`bg-black rounded-3xl p-2 shadow-2xl w-64 lg:w-72 xl:w-80 ${isDarkMode ? 'phone-simulator-dark' : 'phone-simulator-light'} ${className}`}>
+    <div className={`bg-black rounded-3xl p-2 shadow-2xl max-w-xs mx-auto ${isDarkMode ? 'phone-simulator-dark' : 'phone-simulator-light'} ${className}`} style={{ width: 'min(280px, 90vw)', maxWidth: '280px', aspectRatio: '9/19.5' }}>
       {/* Phone Frame */}
       <div className={`rounded-2xl overflow-hidden transition-colors ${isDarkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
         {/* Status Bar */}
@@ -145,7 +145,7 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
         </div>
 
         {/* Messages Area */}
-        <div className={`min-h-96 max-h-96 overflow-y-auto p-4 space-y-3 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-100'}`}>
+        <div className={`overflow-y-auto p-4 space-y-3 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-100'}`} style={{ height: '420px' }}>
           {allMessages.map((message) => (
             <MessageBubble key={message.id} message={message} onQuickReply={handleQuickReply} isDarkMode={isDarkMode} />
           ))}

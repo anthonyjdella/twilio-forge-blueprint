@@ -49,9 +49,9 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
       <div className={`bg-gray-900 text-gray-300 rounded-lg p-4 font-mono text-sm ${className}`}>
         <div className="flex items-center gap-2 mb-2">
           <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-          <span className="text-xs text-gray-400">Ready to run code</span>
+          <span className="text-xs text-white" style={{ color: '#ffffff !important' }}>Ready to run code</span>
         </div>
-        <div className="text-gray-500 italic">
+        <div className="text-white italic" style={{ color: '#ffffff !important' }}>
           Click "Run Code" to see the output here...
         </div>
       </div>
@@ -63,11 +63,11 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
       <div className={`bg-gray-900 text-gray-300 rounded-lg p-4 font-mono text-sm ${className}`}>
         <div className="flex items-center gap-2 mb-2">
           <div className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
-          <span className="text-xs text-gray-400">Running code...</span>
+          <span className="text-xs text-white" style={{ color: '#ffffff !important' }}>Running code...</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-400">Executing your Twilio code...</span>
+          <span className="text-white" style={{ color: '#ffffff !important' }}>Executing your Twilio code...</span>
         </div>
       </div>
     );
@@ -83,7 +83,7 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
             <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
             <div className="w-3 h-3 bg-green-400 rounded-full"></div>
           </div>
-          <span className="text-sm font-medium text-gray-300 ml-2">Terminal</span>
+          <span className="text-sm font-medium text-white ml-2" style={{ color: '#ffffff !important' }}>Terminal</span>
         </div>
         
         <div className="flex items-center gap-2">
@@ -106,7 +106,7 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
         {result?.success ? (
           <div className="space-y-1">
             <div className="text-green-400">$ node server.js</div>
-            <pre className="whitespace-pre-wrap text-gray-300">
+            <pre className="whitespace-pre-wrap text-white" style={{ color: '#ffffff !important' }}>
               {displayedOutput}
             </pre>
             {currentLine > 0 && (
@@ -121,7 +121,7 @@ export default function CodeOutput({ result, isRunning = false, className = '' }
         ) : (
           <div className="space-y-1">
             <div className="text-red-400">$ node server.js</div>
-            <pre className="whitespace-pre-wrap text-red-300">
+            <pre className="whitespace-pre-wrap text-red-100">
               {result?.error}
             </pre>
             <div className="flex items-center gap-2 mt-2">

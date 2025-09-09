@@ -432,10 +432,45 @@ export class GitHubContentService {
         stepIndex: 1,
         sectionRegex: /## Pre-requisites\s*\n([\s\S]*?)(?=\n##|\n#|$)/,
         stepId: 'prerequisites'
+      },
+      {
+        stepIndex: 2,
+        sectionRegex: /## Build\s*\n([\s\S]*?)(?=### 1\. Bootstrap|$)/,
+        stepId: 'project-overview'
+      },
+      {
+        stepIndex: 3,
+        sectionRegex: /### 1\. Bootstrap\s*\n([\s\S]*?)(?=### 2\.|$)/,
+        stepId: 'journey-stage-1'
+      },
+      {
+        stepIndex: 4,
+        sectionRegex: /### 2\. Set Up RCS Sender and Messaging Service\s*\n([\s\S]*?)(?=### 3\.|$)/,
+        stepId: 'journey-stage-2'
+      },
+      {
+        stepIndex: 5,
+        sectionRegex: /### 3\. Create Content Templates Based on Journey Scenes\s*\n([\s\S]*?)(?=### 4\.|$)/,
+        stepId: 'journey-stage-3'
+      },
+      {
+        stepIndex: 6,
+        sectionRegex: /### 4\. Build the Webhook Handler\s*\n([\s\S]*?)(?=### 5\.|$)/,
+        stepId: 'journey-stage-4'
+      },
+      {
+        stepIndex: 7,
+        sectionRegex: /### 5\. Implement Journey Flow Functions\s*\n([\s\S]*?)(?=### 6\.|$)/,
+        stepId: 'journey-stage-5'
+      },
+      {
+        stepIndex: 8,
+        sectionRegex: /### 6\. Add Journey Progression Logic\s*\n([\s\S]*?)(?=### 7\.|$)/,
+        stepId: 'journey-stage-6'
       }
     ];
     
-    // Process each section mapping - ONLY update content, preserve everything else
+    // Process each section mapping - Update content AND extract code snippets from GitHub
     sectionMappings.forEach(({ stepIndex, sectionRegex, stepId }) => {
       const sectionMatch = content.match(sectionRegex);
       if (sectionMatch && sectionMatch[1]) {
@@ -443,12 +478,23 @@ export class GitHubContentService {
         console.log(`🎯 Found ${stepId} section:`, sectionContent.length, 'chars');
         
         if (stepIndex < updatedSteps.length && updatedSteps[stepIndex].id === stepId) {
-          // IMPORTANT: Only update content, preserve all other properties including codeSnippet
+          // Extract code snippets from the GitHub content
+          const codeBlocks = this.extractCodeBlocks(sectionContent);
+          const mainCodeSnippet = codeBlocks.find(block => 
+            ['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(block.language?.toLowerCase() || '')
+          ) || codeBlocks.find(block => 
+            ['bash', 'shell', 'sh'].includes(block.language?.toLowerCase() || '')
+          ) || codeBlocks[0]; // fallback to first code block
+
+          // Update content and add code snippet if found, preserve everything else
           updatedSteps[stepIndex] = {
             ...updatedSteps[stepIndex], // Keep all original properties
-            content: sectionContent     // Only update content from GitHub
+            content: sectionContent,    // Update content from GitHub
+            ...(mainCodeSnippet?.code && { codeSnippet: mainCodeSnippet.code }) // Add code snippet if found
           };
-          console.log(`🎯 Updated step ${stepIndex} (${stepId}) with GitHub content, preserved properties:`, Object.keys(updatedSteps[stepIndex]));
+          console.log(`🎯 Updated step ${stepIndex} (${stepId}) with GitHub content`);
+          console.log(`🎯 Code snippet ${mainCodeSnippet?.code ? 'extracted' : 'not found'} for ${stepId}`);
+          console.log(`🎯 Preserved properties:`, Object.keys(updatedSteps[stepIndex]));
         }
       }
     });

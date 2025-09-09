@@ -185,23 +185,41 @@ User's Phone ←→ Twilio ←→ Your Express.js App ←→ Database
 - **Dynamic Routing** based on user responses`,
         estimatedTime: 10,
         phonePreview: architectureMessages,
-        codeSnippet: `// Basic Express.js setup
-const express = require('express');
-const app = express();
+        codeSnippet: `// Try this interactive Twilio example!
+// Your code will execute and show results in the phone simulator
 
-app.use(express.urlencoded({ extended: false }));
+console.log('Welcome to TwiliTransit! 🚌');
 
-// Webhook endpoint for Twilio
-app.post('/webhook', (req, res) => {
-  const { Body, From } = req.body;
-  console.log(\`Message from \${From}: \${Body}\`);
-  
-  // Process message and respond
-  res.set('Content-Type', 'text/xml');
-  res.send('<Response></Response>');
+// Send a welcome message to the phone
+twilio.messages.create({
+  to: '+15551234567',
+  from: '+15557654321', 
+  body: 'Welcome to TwiliTransit! Ready to plan your journey?'
 });
 
-app.listen(3000);`,
+// Send a route selection message with RCS content
+twilio.messages.create({
+  to: '+15551234567',
+  from: '+15557654321',
+  contentSid: 'HX1234567890',
+  contentVariables: JSON.stringify({
+    intro: 'Choose your route to the airport:',
+    routes: [
+      {
+        title: 'Express Bus',
+        description: '🚌 Direct route • 35 min • $5.50',
+        action: 'Select Express'
+      },
+      {
+        title: 'Bus + Ferry + Metro',
+        description: '🚌⛴️🚇 Scenic route • 45 min • $3.25', 
+        action: 'Select Mixed'
+      }
+    ]
+  })
+});
+
+console.log('Messages sent! Check the phone simulator →');`,
     },
     {
         id: "journey-stage-1",

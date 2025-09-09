@@ -1,9 +1,104 @@
 import { CodeExecutionResult, PhoneMessage } from '@/types';
 
+// Convert Twilio message to phone simulator message
+function convertTwilioMessageToPhoneMessage(twilioMsg: any, index: number): PhoneMessage {
+  const messageId = `sim-${Date.now()}-${index}`;
+  const timestamp = twilioMsg.timestamp || new Date();
+  
+  // Determine message type based on Twilio parameters
+  let messageType: 'text' | 'rcs' | 'carousel' = 'text';
+  let content = twilioMsg.body || 'Message sent successfully';
+  let metadata: any = undefined;
+  
+  // Handle RCS content templates
+  if (twilioMsg.contentSid) {
+    messageType = 'rcs';
+    
+    // Parse content variables for rich content
+    if (twilioMsg.contentVariables) {
+      try {
+        const variables = typeof twilioMsg.contentVariables === 'string' 
+          ? JSON.parse(twilioMsg.contentVariables) 
+          : twilioMsg.contentVariables;
+        
+        // Handle carousel content (multiple cards/options)
+        if (variables.routes || variables.cards || variables.options) {
+          messageType = 'carousel';
+          content = variables.intro || variables.message || 'Choose from the options below:';
+          
+          const items = variables.routes || variables.cards || variables.options || [];
+          metadata = {
+            cards: items.map((item: any, i: number) => ({
+              title: item.title || item.name || `Option ${i + 1}`,
+              description: item.description || item.details || item.info || '',
+              actions: [{ 
+                label: item.action || item.button || 'Select', 
+                action: `select_${i}` 
+              }]
+            }))
+          };
+        }
+        // Handle quick replies
+        else if (variables.quickReplies || variables.buttons) {
+          const replies = variables.quickReplies || variables.buttons || [];
+          metadata = {
+            quickReplies: Array.isArray(replies) ? replies : [replies]
+          };
+        }
+        // Handle structured content with variables
+        else {
+          // Replace placeholders in content
+          Object.keys(variables).forEach(key => {
+            content = content.replace(new RegExp(`{{${key}}}`, 'g'), variables[key]);
+            content = content.replace(new RegExp(`{${key}}`, 'g'), variables[key]);
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to parse content variables:', e);
+      }
+    }
+  }
+  
+  // Enhance content for common Twilio patterns
+  if (content.includes('route') || content.includes('option')) {
+    messageType = 'rcs';
+    if (!metadata) {
+      metadata = {
+        quickReplies: ['More info', 'Continue', 'Cancel']
+      };
+    }
+  }
+  
+  // Add emojis and formatting for common message types
+  if (content.toLowerCase().includes('welcome') || content.toLowerCase().includes('hello')) {
+    content = `👋 ${content}`;
+  } else if (content.toLowerCase().includes('confirm') || content.toLowerCase().includes('success')) {
+    content = `✅ ${content}`;
+  } else if (content.toLowerCase().includes('error') || content.toLowerCase().includes('fail')) {
+    content = `❌ ${content}`;
+  } else if (content.toLowerCase().includes('bus') || content.toLowerCase().includes('transit')) {
+    content = `🚌 ${content}`;
+  } else if (content.toLowerCase().includes('ferry')) {
+    content = `⛴️ ${content}`;
+  } else if (content.toLowerCase().includes('metro') || content.toLowerCase().includes('train')) {
+    content = `🚇 ${content}`;
+  }
+  
+  return {
+    id: messageId,
+    type: messageType,
+    content: content,
+    timestamp: timestamp,
+    sender: 'bot',
+    metadata: metadata
+  };
+}
+
 // Create a safe JavaScript execution environment
 function createSafeExecutionContext() {
   const outputLines: string[] = [];
   const errorLines: string[] = [];
+  const twilioMessages: any[] = [];
   
   // Create a safe console object that captures output
   const safeConsole = {
@@ -45,6 +140,20 @@ function createSafeExecutionContext() {
         if (options.contentSid) {
           outputLines.push(`  ContentSid: ${options.contentSid}`);
         }
+        
+        // Store message details for phone simulation
+        if (!twilioMessages) {
+          twilioMessages.length = 0;
+        }
+        twilioMessages.push({
+          to: options.to,
+          from: options.from,
+          body: options.body,
+          contentSid: options.contentSid,
+          contentVariables: options.contentVariables,
+          timestamp: new Date()
+        });
+        
         return Promise.resolve({ sid: 'SM' + Math.random().toString(36).substr(2, 32) });
       }
     }
@@ -115,7 +224,8 @@ function createSafeExecutionContext() {
     Array,
     Object,
     outputLines,
-    errorLines
+    errorLines,
+    twilioMessages // Array to store Twilio messages for phone simulation
   };
 }
 
@@ -134,14 +244,14 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
       'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
       'Date', 'Math', 'JSON', 'parseInt', 'parseFloat', 'isNaN',
       'Number', 'String', 'Boolean', 'Array', 'Object',
-      'outputLines', 'errorLines',
+      'outputLines', 'errorLines', 'twilioMessages',
       `
       try {
         ${code}
-        return { success: true, output: outputLines.join('\\n'), errors: errorLines };
+        return { success: true, output: outputLines.join('\\n'), errors: errorLines, twilioMessages: twilioMessages };
       } catch (error) {
         errorLines.push(error.message);
-        return { success: false, output: outputLines.join('\\n'), errors: errorLines };
+        return { success: false, output: outputLines.join('\\n'), errors: errorLines, twilioMessages: twilioMessages };
       }
       `
     );
@@ -152,7 +262,7 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
       context.setTimeout, context.setInterval, context.clearTimeout, context.clearInterval,
       context.Date, context.Math, context.JSON, context.parseInt, context.parseFloat, context.isNaN,
       context.Number, context.String, context.Boolean, context.Array, context.Object,
-      context.outputLines, context.errorLines
+      context.outputLines, context.errorLines, context.twilioMessages
     );
 
     if (!result.success) {
@@ -162,15 +272,11 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
       };
     }
 
-    // Check for Twilio-specific patterns to generate phone messages
+    // Convert Twilio messages to phone simulator messages
     let phoneMessages: PhoneMessage[] = [];
-    if (code.includes('twilio.messages.create')) {
-      phoneMessages.push({
-        id: Date.now().toString(),
-        type: 'text',
-        content: 'Message sent from your code!',
-        timestamp: new Date(),
-        sender: 'bot'
+    if (result.twilioMessages && result.twilioMessages.length > 0) {
+      phoneMessages = result.twilioMessages.map((twilioMsg: any, index: number) => {
+        return convertTwilioMessageToPhoneMessage(twilioMsg, index);
       });
     }
 

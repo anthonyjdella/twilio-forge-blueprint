@@ -115,6 +115,9 @@ export default function CodeEditor({
             fontSize: 14,
             lineHeight: 20,
             padding: { top: 10, bottom: 10 },
+            lineNumbers: 'on',
+            lineNumbersMinChars: 3,
+            lineDecorationsWidth: 5,
             suggest: {
               showKeywords: true,
               showSnippets: true

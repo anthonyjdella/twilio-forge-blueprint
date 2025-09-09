@@ -51,6 +51,9 @@ export default function Home() {
   // Authentication modal state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
+  // Navigation collapse state
+  const [isNavCollapsed, setIsNavCollapsed] = useState(false);
+  
   // Update code when step changes
   useEffect(() => {
     setCurrentCode(currentStep.codeSnippet || '');
@@ -121,80 +124,85 @@ export default function Home() {
                                   Build rich RCS messaging experiences
                               </p>
                           </div>
-                          <div className="ml-4 lg:ml-8 flex items-center space-x-2 lg:space-x-3">
-                              <span className="px-3 py-1 bg-twilio-gradient text-white text-sm rounded-full font-medium shadow-twilio">
-                                  Interactive Lab
-                              </span>
-                              {isLoadingContent && (
-                                  <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
-                                      Loading content...
+                          <div className="flex-1 flex justify-center items-center mx-4 lg:mx-8">
+                              <div className="flex items-center space-x-4 lg:space-x-6">
+                                  <span className="px-3 py-1 bg-twilio-gradient text-white text-sm rounded-full font-medium shadow-twilio">
+                                      Interactive Lab
                                   </span>
-                              )}
-                              {isUsingFallback && (
-                                  <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium">
-                                      Static content
-                                  </span>
-                              )}
-                              {githubContent.length > 0 && !isUsingFallback && (
+                                  
                                   <div className="flex items-center space-x-2">
-                                      <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-medium">
-                                          Sync
-                                      </span>
-                                      {lastUpdated && (
-                                          <span className="text-xs text-gray-400">
-                                              {lastUpdated.toLocaleString('en-US', {
-                                                  month: 'numeric',
-                                                  day: 'numeric',
-                                                  year: 'numeric',
-                                                  hour: 'numeric',
-                                                  minute: '2-digit',
-                                                  hour12: true
-                                              })}
+                                      {isLoadingContent && (
+                                          <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
+                                              Loading content...
                                           </span>
                                       )}
+                                      {isUsingFallback && (
+                                          <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium">
+                                              Static content
+                                          </span>
+                                      )}
+                                      {githubContent.length > 0 && !isUsingFallback && (
+                                          <>
+                                              <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-medium">
+                                                  Sync
+                                              </span>
+                                              {lastUpdated && (
+                                                  <span className="text-xs text-gray-400">
+                                                      {lastUpdated.toLocaleString('en-US', {
+                                                          month: 'numeric',
+                                                          day: 'numeric',
+                                                          year: 'numeric',
+                                                          hour: 'numeric',
+                                                          minute: '2-digit',
+                                                          hour12: true
+                                                      })}
+                                                  </span>
+                                              )}
+                                          </>
+                                      )}
+                                      {contentError && (
+                                          <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-medium">
+                                              Content error
+                                          </span>
+                                      )}
+                                      {isAuthenticated && (
+                                          <button
+                                              onClick={refreshContent}
+                                              className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs rounded-full font-medium transition-colors"
+                                              title="Refresh content from GitHub"
+                                          >
+                                              ↻
+                                          </button>
+                                      )}
                                   </div>
-                              )}
-                              {contentError && (
-                                  <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-medium">
-                                      Content error
-                                  </span>
-                              )}
-                              {isAuthenticated && (
-                                  <button
-                                      onClick={refreshContent}
-                                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs rounded-full font-medium transition-colors"
-                                      title="Refresh content from GitHub"
-                                  >
-                                      ↻
-                                  </button>
-                              )}
+
+                                  <div className="flex items-center space-x-4">
+                                      <div className="text-sm text-accent-gray-dark font-medium">
+                                          Step{" "}
+                                          {activeWorkshopSteps.findIndex(
+                                              (s) => s.id === progress.currentStep
+                                          ) + 1}{" "}
+                                          of {activeWorkshopSteps.length}
+                                      </div>
+                                      <div className="w-32 bg-accent-gray-light rounded-full h-2 overflow-hidden">
+                                          <div
+                                              className="h-full bg-twilio-gradient transition-all duration-300"
+                                              style={{
+                                                  width: `${
+                                                      ((activeWorkshopSteps.findIndex(
+                                                          (s) =>
+                                                              s.id === progress.currentStep
+                                                      ) +
+                                                          1) /
+                                                          activeWorkshopSteps.length) *
+                                                      100
+                                                  }%`,
+                                              }}
+                                          ></div>
+                                      </div>
+                                  </div>
+                              </div>
                           </div>
-                      </div>
-                      <div className="flex items-center space-x-4">
-                          <div className="text-sm text-accent-gray-dark font-medium">
-                              Step{" "}
-                              {activeWorkshopSteps.findIndex(
-                                  (s) => s.id === progress.currentStep
-                              ) + 1}{" "}
-                              of {activeWorkshopSteps.length}
-                          </div>
-                          <div className="w-32 bg-accent-gray-light rounded-full h-2 overflow-hidden">
-                              <div
-                                  className="h-full bg-twilio-gradient transition-all duration-300"
-                                  style={{
-                                      width: `${
-                                          ((activeWorkshopSteps.findIndex(
-                                              (s) =>
-                                                  s.id === progress.currentStep
-                                          ) +
-                                              1) /
-                                              activeWorkshopSteps.length) *
-                                          100
-                                      }%`,
-                                  }}
-                              ></div>
-                          </div>
-                          
                           {/* Authentication Section */}
                           {isAuthenticated && user ? (
                               <div className="flex items-center space-x-3">
@@ -243,23 +251,52 @@ export default function Home() {
               </div>
           </header>
 
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 py-6 lg:py-8">
-              <div className="grid grid-cols-1 lg:grid-cols-8 xl:grid-cols-12 gap-4 lg:gap-6 xl:gap-8">
+          <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4 xl:px-6 py-4 lg:py-6">
+              <div className={`grid grid-cols-1 gap-3 lg:gap-4 xl:gap-6 ${
+                  isNavCollapsed 
+                      ? 'lg:grid-cols-6 xl:grid-cols-8' 
+                      : 'lg:grid-cols-8 xl:grid-cols-12'
+              }`}>
                   {/* Sidebar Navigation */}
-                  <div className="lg:col-span-2 xl:col-span-3">
+                  <div className={`${
+                      isNavCollapsed 
+                          ? 'hidden' 
+                          : 'lg:col-span-2 xl:col-span-3'
+                  }`}>
                       <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6">
-                          <div className="flex items-center mb-6">
-                              <img
-                                  src="/Map location.png"
-                                  alt="Navigation"
-                                  className="w-6 h-6 mr-3"
-                              />
-                              <h2
-                                  className="font-semibold text-primary-navy text-lg"
-                                  style={{ color: "#000D25 !important" }}
+                          <div className="flex items-center justify-between mb-6">
+                              <div className="flex items-center">
+                                  <img
+                                      src="/Map location.png"
+                                      alt="Navigation"
+                                      className="w-6 h-6 mr-3"
+                                  />
+                                  <h2
+                                      className="font-semibold text-primary-navy text-lg"
+                                      style={{ color: "#000D25 !important" }}
+                                  >
+                                      Workshop Journey
+                                  </h2>
+                              </div>
+                              <button
+                                  onClick={() => setIsNavCollapsed(!isNavCollapsed)}
+                                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                  title="Toggle navigation"
                               >
-                                  Workshop Journey
-                              </h2>
+                                  <svg 
+                                      className="w-4 h-4" 
+                                      fill="none" 
+                                      stroke="currentColor" 
+                                      viewBox="0 0 24 24"
+                                  >
+                                      <path 
+                                          strokeLinecap="round" 
+                                          strokeLinejoin="round" 
+                                          strokeWidth={2} 
+                                          d="M11 19l-7-7 7-7m8 14l-7-7 7-7" 
+                                      />
+                                  </svg>
+                              </button>
                           </div>
                           <nav className="space-y-2 lg:space-y-3">
                               {activeWorkshopSteps.map((step, index) => {
@@ -334,7 +371,11 @@ export default function Home() {
                   </div>
 
                   {/* Main Content */}
-                  <div className="lg:col-span-4 xl:col-span-5">
+                  <div className={`${
+                      isNavCollapsed 
+                          ? 'lg:col-span-3 xl:col-span-4' 
+                          : 'lg:col-span-4 xl:col-span-5'
+                  }`}>
                       <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light overflow-hidden">
                           <div className="bg-twilio-dark-gradient p-4 lg:p-6 text-white">
                               <div className="flex items-start justify-between">
@@ -376,34 +417,6 @@ export default function Home() {
                                   content={currentStep.content}
                                   className="space-y-4"
                               />
-
-                              {currentStep.codeSnippet && (
-                                  <div className="mt-6 space-y-4">
-                                      <h3 className="text-lg font-medium">
-                                          Interactive Code Editor
-                                      </h3>
-                                      <p className="text-sm text-gray-600">
-                                          Edit and run the code below to see it
-                                          in action. The phone simulator will
-                                          update with your results!
-                                      </p>
-
-                                      <CodeEditor
-                                          initialCode={currentCode}
-                                          language="javascript"
-                                          onCodeChange={handleCodeChange}
-                                          onRunCode={handleRunCode}
-                                          isRunning={isRunning}
-                                          className="mb-4"
-                                      />
-
-                                      <CodeOutput
-                                          result={executionResult}
-                                          isRunning={isRunning}
-                                          className="mb-4"
-                                      />
-                                  </div>
-                              )}
 
                               {currentStep.prerequisites && (
                                   <div className="mt-6">
@@ -470,8 +483,12 @@ export default function Home() {
                   </div>
 
                   {/* Phone Simulator */}
-                  <div className="lg:col-span-2 xl:col-span-4">
-                      <div className="sticky top-8 space-y-4 lg:space-y-6">
+                  <div className={`${
+                      isNavCollapsed 
+                          ? 'lg:col-span-3 xl:col-span-4' 
+                          : 'lg:col-span-2 xl:col-span-4'
+                  }`}>
+                      <div className="space-y-4 lg:space-y-6">
                           {/* Contextual Illustrations */}
                           {currentStep.id === "welcome" && (
                               <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6 text-center">
@@ -513,8 +530,51 @@ export default function Home() {
                               </div>
                           )}
 
+                          {currentStep.codeSnippet && (
+                              <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-3 lg:p-4 xl:p-6 w-full overflow-hidden">
+                                  <div className="flex items-center mb-4">
+                                      <img
+                                          src="/Technical-Overview.svg"
+                                          alt="Code Editor"
+                                          className="w-5 h-5 lg:w-6 lg:h-6 mr-2 lg:mr-3"
+                                      />
+                                      <h3
+                                          className="font-semibold text-primary-navy text-sm lg:text-base"
+                                          style={{ color: "#000D25 !important" }}
+                                      >
+                                          Interactive Code Editor
+                                      </h3>
+                                  </div>
+                                  <p className="text-xs lg:text-sm text-accent-gray-dark font-medium mb-4 lg:mb-6">
+                                      Edit and run the code below to see it in action. 
+                                      The phone simulator will update with your results!
+                                  </p>
+
+                                  <div className="space-y-3 lg:space-y-4 w-full min-w-0">
+                                      <div className="w-full min-w-0 overflow-hidden">
+                                          <CodeEditor
+                                              initialCode={currentCode}
+                                              language="javascript"
+                                              onCodeChange={handleCodeChange}
+                                              onRunCode={handleRunCode}
+                                              isRunning={isRunning}
+                                              className="w-full min-w-0"
+                                          />
+                                      </div>
+
+                                      <div className="w-full min-w-0 overflow-hidden">
+                                          <CodeOutput
+                                              result={executionResult}
+                                              isRunning={isRunning}
+                                              className="w-full min-w-0"
+                                          />
+                                      </div>
+                                  </div>
+                              </div>
+                          )}
+
                           {(currentStep.id.includes("journey-stage") ||
-                              currentStep.id === "project-overview") && (
+                              currentStep.id === "project-overview") && !currentStep.codeSnippet && (
                               <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6 text-center">
                                   <img
                                       src="/AI Searchlight LP.png"
@@ -534,28 +594,30 @@ export default function Home() {
                               </div>
                           )}
 
-                          <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6 min-w-fit">
+                          <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-3 lg:p-4 xl:p-6 w-full overflow-hidden">
                               <div className="flex items-center mb-4">
                                   <img
                                       src="/Holding phone.png"
                                       alt="Phone"
-                                      className="w-6 h-6 mr-3"
+                                      className="w-5 h-5 lg:w-6 lg:h-6 mr-2 lg:mr-3"
                                   />
                                   <h3
-                                      className="font-semibold text-primary-navy"
+                                      className="font-semibold text-primary-navy text-sm lg:text-base"
                                       style={{ color: "#000D25 !important" }}
                                   >
                                       Live Phone Preview
                                   </h3>
                               </div>
-                              <p className="text-sm text-accent-gray-dark font-medium mb-6">
+                              <p className="text-xs lg:text-sm text-accent-gray-dark font-medium mb-4 lg:mb-6">
                                   Interactive virtual phone simulator 
                                   showing RCS messages
                               </p>
-                              <PhoneSimulator
-                                  messages={liveMessages}
-                                  className="mx-auto"
-                              />
+                              <div className="flex justify-center items-center w-full min-w-0">
+                                  <PhoneSimulator
+                                      messages={liveMessages}
+                                      className="flex-shrink-0"
+                                  />
+                              </div>
                           </div>
 
                           <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6">
@@ -690,6 +752,31 @@ export default function Home() {
                       </div>
                   </div>
               </div>
+
+              {/* Floating Navigation Toggle (when collapsed) */}
+              {isNavCollapsed && (
+                  <div className="fixed left-4 top-1/2 transform -translate-y-1/2 z-50">
+                      <button
+                          onClick={() => setIsNavCollapsed(false)}
+                          className="bg-white shadow-lg rounded-lg p-3 hover:bg-gray-50 transition-all duration-200 border border-gray-200"
+                          title="Show navigation"
+                      >
+                          <svg 
+                              className="w-5 h-5 text-gray-600" 
+                              fill="none" 
+                              stroke="currentColor" 
+                              viewBox="0 0 24 24"
+                          >
+                              <path 
+                                  strokeLinecap="round" 
+                                  strokeLinejoin="round" 
+                                  strokeWidth={2} 
+                                  d="M13 5l7 7-7 7M5 5l7 7-7 7" 
+                              />
+                          </svg>
+                      </button>
+                  </div>
+              )}
           </div>
           
           {/* Authentication Modal */}
