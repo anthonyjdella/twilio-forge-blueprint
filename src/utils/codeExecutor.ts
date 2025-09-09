@@ -587,8 +587,6 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
           const actionsContent = actionsMatch[1];
           const parsedActions = [];
           
-          console.log('🔍 Debug - Actions content:', actionsContent);
-          
           // Try to find individual action objects by splitting on closing braces
           const actionObjects = actionsContent.split(/\},\s*\{/).map((action, index, array) => {
             // Add back the braces that were removed by split
@@ -597,13 +595,10 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
             return '{' + action + '}';
           });
           
-          console.log('🔍 Debug - Action objects:', actionObjects);
-          
           for (const actionObj of actionObjects) {
             // Parse reply actions - match specific quote types separately
             let replyMatch = actionObj.match(/type:\s*"reply"[\s\S]*?title:\s*"([^"]*)"[\s\S]*?payload:\s*"([^"]+)"/);
             if (replyMatch) {
-              console.log('🔍 Debug - Reply match found (double quotes):', replyMatch[1], '->', replyMatch[2]);
               parsedActions.push({
                 label: replyMatch[1],
                 action: replyMatch[2]
@@ -614,7 +609,6 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
             // Try single quotes
             replyMatch = actionObj.match(/type:\s*'reply'[\s\S]*?title:\s*'([^']*)'[\s\S]*?payload:\s*'([^']+)'/);
             if (replyMatch) {
-              console.log('🔍 Debug - Reply match found (single quotes):', replyMatch[1], '->', replyMatch[2]);
               parsedActions.push({
                 label: replyMatch[1],
                 action: replyMatch[2]
@@ -625,7 +619,6 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
             // Parse URL actions - match specific quote types separately
             let urlMatch = actionObj.match(/type:\s*"url"[\s\S]*?title:\s*"([^"]*)"/);
             if (urlMatch) {
-              console.log('🔍 Debug - URL match found (double quotes):', urlMatch[1]);
               parsedActions.push({
                 label: urlMatch[1],
                 action: 'VIEW_MAP'
@@ -636,15 +629,12 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
             // Try single quotes for URL
             urlMatch = actionObj.match(/type:\s*'url'[\s\S]*?title:\s*'([^']*)'/);
             if (urlMatch) {
-              console.log('🔍 Debug - URL match found (single quotes):', urlMatch[1]);
               parsedActions.push({
                 label: urlMatch[1],
                 action: 'VIEW_MAP'
               });
             }
           }
-          
-          console.log('🔍 Debug - Total parsed actions:', parsedActions.length, parsedActions);
           
           if (parsedActions.length > 0) {
             actions = parsedActions;

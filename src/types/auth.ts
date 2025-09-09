@@ -9,6 +9,16 @@ export interface User {
   profile?: UserProfile;
 }
 
+export interface UserWithoutPassword {
+  id: string;
+  email: string;
+  isVerified: boolean;
+  verificationToken?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  profile?: UserProfile;
+}
+
 export interface UserProfile {
   firstName?: string;
   lastName?: string;
@@ -55,7 +65,7 @@ export interface VerifyPhoneRequest {
 export interface AuthResponse {
   success: boolean;
   message: string;
-  user?: User;
+  user?: User | UserWithoutPassword;
   token?: string;
 }
 

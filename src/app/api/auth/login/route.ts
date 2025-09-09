@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from '@/lib/database';
 import { generateToken } from '@/lib/jwt';
-import { AuthResponse } from '@/types/auth';
+import { AuthResponse, UserWithoutPassword } from '@/types/auth';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     const response: AuthResponse = {
       success: true,
       message: 'Login successful',
-      user: userWithoutPassword as any,
+      user: userWithoutPassword as UserWithoutPassword,
       token
     };
 
