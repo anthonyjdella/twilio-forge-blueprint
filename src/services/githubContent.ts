@@ -621,18 +621,32 @@ export class GitHubContentService {
   private static parseBuildSubsections(buildContent: string): WorkshopStep[] {
     console.log('🏗️ Parsing Build subsections');
     
-    // Find all ### numbered subsections (### 2., ### 3., etc.)
-    const subsectionRegex = /^### (\d+)\.\s*(.+?)$/gm;
+    // Find all ### subsections - both numbered (### 2.) and Step format (### Step 4:)
+    const numberedRegex = /^### (\d+)\.\s*(.+?)$/gm;
+    const stepRegex = /^### Step (\d+):\s*(.+?)$/gm;
     const subsections: Array<{ number: number; title: string; index: number }> = [];
-    let match;
     
-    while ((match = subsectionRegex.exec(buildContent)) !== null) {
+    // Find numbered format (### 2., ### 3., etc.)
+    let match;
+    while ((match = numberedRegex.exec(buildContent)) !== null) {
       subsections.push({
         number: parseInt(match[1]),
         title: match[2].trim(),
         index: match.index
       });
     }
+    
+    // Find Step format (### Step 4:, ### Step 5:, etc.)
+    while ((match = stepRegex.exec(buildContent)) !== null) {
+      subsections.push({
+        number: parseInt(match[1]),
+        title: match[2].trim(),
+        index: match.index
+      });
+    }
+    
+    // Sort by index to maintain document order
+    subsections.sort((a, b) => a.index - b.index);
     
     console.log('🏗️ Found Build subsections:', subsections.map(s => `${s.number}. ${s.title}`));
     
