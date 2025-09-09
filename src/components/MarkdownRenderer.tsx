@@ -15,6 +15,68 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
     setIsClient(true);
   }, []);
 
+  // Add copy functionality to terminal blocks after render
+  useEffect(() => {
+    if (!isClient) return;
+
+    const addCopyButtons = () => {
+      const terminalBlocks = document.querySelectorAll('.terminal-block');
+      
+      terminalBlocks.forEach((block) => {
+        // Skip if copy button already exists
+        if (block.querySelector('.copy-button')) return;
+        
+        const header = block.querySelector('.bg-gray-800');
+        const codeElement = block.querySelector('code');
+        
+        if (header && codeElement) {
+          const codeText = codeElement.textContent || '';
+          
+          // Create copy button
+          const copyButton = document.createElement('button');
+          copyButton.className = 'copy-button text-gray-400 hover:text-white transition-colors p-0 rounded hover:bg-gray-700 ml-2 inline-flex items-center justify-center w-4 h-4';
+          copyButton.title = 'Copy code';
+          copyButton.innerHTML = `
+            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+          `;
+          
+          // Add click handler
+          copyButton.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(codeText);
+              // Show success feedback
+              const originalHTML = copyButton.innerHTML;
+              copyButton.innerHTML = `
+                <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                </svg>
+              `;
+              setTimeout(() => {
+                copyButton.innerHTML = originalHTML;
+              }, 2000);
+            } catch (err) {
+              console.error('Failed to copy:', err);
+            }
+          });
+          
+          // Find the language indicator and add button right after it
+          const languageIndicator = header.querySelector('.text-gray-400');
+          if (languageIndicator && languageIndicator.parentNode) {
+            // Insert the copy button directly after the language indicator
+            languageIndicator.parentNode.insertBefore(copyButton, languageIndicator.nextSibling);
+          }
+        }
+      });
+    };
+
+    // Add copy buttons after a short delay to ensure DOM is ready
+    const timer = setTimeout(addCopyButtons, 100);
+    
+    return () => clearTimeout(timer);
+  }, [isClient, content]); // Re-run when content changes
+
   const renderedContent = useMemo(() => {
     // Only process content on client-side to prevent hydration mismatch
     if (!isClient) {

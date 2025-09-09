@@ -452,6 +452,30 @@ div.terminal-block div.bg-green-500 {
   color: white !important;
 }
 
+/* Terminal copy button styling */
+.terminal-block .copy-button {
+  cursor: pointer !important;
+  opacity: 0.7;
+  transition: all 0.2s ease;
+  outline: none;
+  border: none;
+  background: none;
+}
+
+.terminal-block .copy-button:hover {
+  opacity: 1;
+  background-color: rgba(55, 65, 81, 0.5) !important;
+}
+
+.terminal-block .copy-button:active {
+  transform: scale(0.95);
+}
+
+.terminal-block .copy-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(156, 163, 175, 0.3);
+}
+
 /* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */
 .phone-simulator-dark,
 .phone-simulator-dark *,
