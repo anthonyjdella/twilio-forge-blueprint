@@ -33,7 +33,7 @@ export default function CodeEditor({
     onRunCode?.(code);
   };
 
-  const handleEditorDidMount = (editor: any) => {
+  const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
     
     // Configure Monaco Editor
@@ -44,6 +44,20 @@ export default function CodeEditor({
       lineHeight: 20,
       padding: { top: 10 }
     });
+
+    // Add keyboard shortcuts using the monaco instance passed to onMount
+    if (monaco && monaco.KeyMod && monaco.KeyCode) {
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+        if (onRunCode) {
+          handleRunCode();
+        }
+      });
+
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+        // Prevent default save behavior
+        return true;
+      });
+    }
   };
 
   return (

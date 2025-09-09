@@ -7,16 +7,6 @@ const welcomeMessages: PhoneMessage[] = [
     content: 'Welcome to TwiliTransit! 🚌',
     timestamp: new Date(),
     sender: 'bot'
-  },
-  {
-    id: '2',
-    type: 'rcs',
-    content: 'Your multi-modal transportation assistant is ready to help you navigate the city seamlessly!',
-    timestamp: new Date(),
-    sender: 'bot',
-    metadata: {
-      quickReplies: ['Plan Journey', 'View Routes', 'Settings']
-    }
   }
 ];
 
@@ -24,19 +14,16 @@ const setupMessages: PhoneMessage[] = [
   {
     id: '1',
     type: 'text',
-    content: 'Hi! I need to get to the airport',
+    content: 'Hi! I need to setup my environment to get started.',
     timestamp: new Date(),
     sender: 'user'
   },
   {
     id: '2',
     type: 'rcs',
-    content: 'Perfect! I can help you plan your journey to the airport. Let me find the best route for you.',
+    content: 'Perfect! Follow along with these setup instructions!',
     timestamp: new Date(),
-    sender: 'bot',
-    metadata: {
-      quickReplies: ['Downtown → Airport', 'From Current Location', 'Schedule Later']
-    }
+    sender: 'bot'
   }
 ];
 
@@ -98,7 +85,31 @@ Follow Alex's transportation journey with rich, contextual messaging at each ste
 - Create rich content templates using the Content API
 - Design an Express.js backend for omnichannel communication
 - Implement time-based triggers and interactive quick replies
-- Handle dynamic channel fallback and route management`,
+- Handle dynamic channel fallback and route management
+
+## Quick Setup Test
+
+> [!IMPORTANT]
+> Make sure you have all prerequisites installed before proceeding!
+
+Here's how to get started:
+
+\`\`\`bash
+# Install dependencies
+npm install express twilio
+
+# Start the server
+npm run dev
+\`\`\`
+
+> [!NOTE]
+> The server will start on port 3000 by default.
+
+### Checklist
+- [x] Node.js installed
+- [ ] Twilio account created  
+- [ ] ngrok installed
+- [ ] Project cloned`,
         estimatedTime: 5,
         phonePreview: welcomeMessages,
         resources: [],

@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { workshopSteps } from '@/data/workshop-content';
 import { useProgressStore } from '@/stores/progress';
 import { useAuthStore } from '@/store/authStore';
+import { useGitHubContent } from '@/hooks/useGitHubContent';
+import { GITHUB_CONFIG } from '@/config/github';
 import PhoneSimulator from '@/components/PhoneSimulator';
 import CodeEditor from '@/components/CodeEditor';
 import CodeOutput from '@/components/CodeOutput';
+import MarkdownRenderer from '@/components/MarkdownRenderer';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { executeWorkshopCode } from '@/utils/codeExecutor';
 import { CodeExecutionResult, PhoneMessage } from '@/types';
@@ -14,9 +17,30 @@ import { CodeExecutionResult, PhoneMessage } from '@/types';
 export default function Home() {
   const { progress, setCurrentStep, markStepCompleted } = useProgressStore();
   const { user, isAuthenticated, logout } = useAuthStore();
-  const currentStep = workshopSteps.find(step => step.id === progress.currentStep) || workshopSteps[0];
-  const currentStepIndex = workshopSteps.findIndex(step => step.id === progress.currentStep);
+  
+  // Memoize the GitHub config to prevent re-renders
+  const githubConfig = useMemo(() => ({
+    ...GITHUB_CONFIG,
+    fallbackContent: workshopSteps
+  }), []);
+  
+  // GitHub content with fallback to static content
+  const { 
+    content: githubContent, 
+    isLoading: isLoadingContent, 
+    error: contentError,
+    isUsingFallback,
+    lastUpdated,
+    refresh: refreshContent
+  } = useGitHubContent(githubConfig);
+
+  // Use GitHub content if available, otherwise fallback to static
+  const activeWorkshopSteps = githubContent.length > 0 ? githubContent : workshopSteps;
+  
+  const currentStep = activeWorkshopSteps.find(step => step.id === progress.currentStep) || activeWorkshopSteps[0];
+  const currentStepIndex = activeWorkshopSteps.findIndex(step => step.id === progress.currentStep);
   const isCurrentStepCompleted = progress.completedSteps.includes(currentStep.id);
+  
   
   // Interactive coding state
   const [currentCode, setCurrentCode] = useState(currentStep.codeSnippet || '');
@@ -35,14 +59,14 @@ export default function Home() {
   }, [currentStep]);
   
   const goToNextStep = () => {
-    if (currentStepIndex < workshopSteps.length - 1) {
-      setCurrentStep(workshopSteps[currentStepIndex + 1].id);
+    if (currentStepIndex < activeWorkshopSteps.length - 1) {
+      setCurrentStep(activeWorkshopSteps[currentStepIndex + 1].id);
     }
   };
   
   const goToPreviousStep = () => {
     if (currentStepIndex > 0) {
-      setCurrentStep(workshopSteps[currentStepIndex - 1].id);
+      setCurrentStep(activeWorkshopSteps[currentStepIndex - 1].id);
     }
   };
   
@@ -85,7 +109,7 @@ export default function Home() {
                           <div className="border-l border-accent-gray-light h-8 mx-4"></div>
                           <div>
                               <h1
-                                  className="text-2xl font-bold text-primary-navy font-twilio"
+                                  className="text-lg lg:text-xl xl:text-2xl font-bold text-primary-navy font-twilio"
                                   style={{ color: "#000D25 !important" }}
                               >
                                   Forge: Messaging Reimagined
@@ -97,29 +121,74 @@ export default function Home() {
                                   Build rich RCS messaging experiences
                               </p>
                           </div>
-                          <span className="ml-4 px-3 py-1 bg-twilio-gradient text-white text-sm rounded-full font-medium shadow-twilio">
-                              Interactive Lab
-                          </span>
+                          <div className="ml-4 lg:ml-8 flex items-center space-x-2 lg:space-x-3">
+                              <span className="px-3 py-1 bg-twilio-gradient text-white text-sm rounded-full font-medium shadow-twilio">
+                                  Interactive Lab
+                              </span>
+                              {isLoadingContent && (
+                                  <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
+                                      Loading content...
+                                  </span>
+                              )}
+                              {isUsingFallback && (
+                                  <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium">
+                                      Static content
+                                  </span>
+                              )}
+                              {githubContent.length > 0 && !isUsingFallback && (
+                                  <div className="flex items-center space-x-2">
+                                      <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-medium">
+                                          Sync
+                                      </span>
+                                      {lastUpdated && (
+                                          <span className="text-xs text-gray-400">
+                                              {lastUpdated.toLocaleString('en-US', {
+                                                  month: 'numeric',
+                                                  day: 'numeric',
+                                                  year: 'numeric',
+                                                  hour: 'numeric',
+                                                  minute: '2-digit',
+                                                  hour12: true
+                                              })}
+                                          </span>
+                                      )}
+                                  </div>
+                              )}
+                              {contentError && (
+                                  <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-medium">
+                                      Content error
+                                  </span>
+                              )}
+                              {isAuthenticated && (
+                                  <button
+                                      onClick={refreshContent}
+                                      className="px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs rounded-full font-medium transition-colors"
+                                      title="Refresh content from GitHub"
+                                  >
+                                      ↻
+                                  </button>
+                              )}
+                          </div>
                       </div>
                       <div className="flex items-center space-x-4">
                           <div className="text-sm text-accent-gray-dark font-medium">
                               Step{" "}
-                              {workshopSteps.findIndex(
+                              {activeWorkshopSteps.findIndex(
                                   (s) => s.id === progress.currentStep
                               ) + 1}{" "}
-                              of {workshopSteps.length}
+                              of {activeWorkshopSteps.length}
                           </div>
                           <div className="w-32 bg-accent-gray-light rounded-full h-2 overflow-hidden">
                               <div
                                   className="h-full bg-twilio-gradient transition-all duration-300"
                                   style={{
                                       width: `${
-                                          ((workshopSteps.findIndex(
+                                          ((activeWorkshopSteps.findIndex(
                                               (s) =>
                                                   s.id === progress.currentStep
                                           ) +
                                               1) /
-                                              workshopSteps.length) *
+                                              activeWorkshopSteps.length) *
                                           100
                                       }%`,
                                   }}
@@ -174,10 +243,10 @@ export default function Home() {
               </div>
           </header>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 py-6 lg:py-8">
+              <div className="grid grid-cols-1 lg:grid-cols-8 xl:grid-cols-12 gap-4 lg:gap-6 xl:gap-8">
                   {/* Sidebar Navigation */}
-                  <div className="xl:col-span-3">
+                  <div className="lg:col-span-2 xl:col-span-3">
                       <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6">
                           <div className="flex items-center mb-6">
                               <img
@@ -192,8 +261,8 @@ export default function Home() {
                                   Workshop Journey
                               </h2>
                           </div>
-                          <nav className="space-y-3">
-                              {workshopSteps.map((step, index) => {
+                          <nav className="space-y-2 lg:space-y-3">
+                              {activeWorkshopSteps.map((step, index) => {
                                   const isCompleted =
                                       progress.completedSteps.includes(step.id);
                                   const isCurrent =
@@ -205,7 +274,7 @@ export default function Home() {
                                           onClick={() =>
                                               setCurrentStep(step.id)
                                           }
-                                          className={`w-full text-left px-4 py-3 rounded-lg text-sm transition-all duration-200 ${
+                                          className={`w-full text-left px-3 lg:px-4 py-2 lg:py-3 rounded-lg text-xs lg:text-sm transition-all duration-200 ${
                                               isCurrent
                                                   ? "nav-current bg-twilio-gradient text-white shadow-twilio border-l-4 border-primary-red"
                                                   : isCompleted
@@ -215,7 +284,7 @@ export default function Home() {
                                       >
                                           <div className="flex items-center">
                                               <span
-                                                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs mr-3 font-bold ${
+                                                  className={`w-6 lg:w-7 h-6 lg:h-7 rounded-full flex items-center justify-center text-xs mr-2 lg:mr-3 font-bold ${
                                                       isCurrent
                                                           ? "bg-white bg-opacity-20 text-white"
                                                           : isCompleted
@@ -265,13 +334,13 @@ export default function Home() {
                   </div>
 
                   {/* Main Content */}
-                  <div className="xl:col-span-5">
+                  <div className="lg:col-span-4 xl:col-span-5">
                       <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light overflow-hidden">
-                          <div className="bg-twilio-dark-gradient p-6 text-white">
+                          <div className="bg-twilio-dark-gradient p-4 lg:p-6 text-white">
                               <div className="flex items-start justify-between">
                                   <div className="flex-1">
                                       <h1
-                                          className="text-3xl font-bold font-twilio mb-2"
+                                          className="text-xl lg:text-2xl xl:text-3xl font-bold font-twilio mb-2"
                                           style={{
                                               color: "#000D25 !important",
                                           }}
@@ -302,86 +371,11 @@ export default function Home() {
                               </div>
                           </div>
 
-                          <div className="p-6">
-                              <div className="prose max-w-none space-y-4">
-                                  {currentStep.content
-                                      .split("\n")
-                                      .map((line, index) => {
-                                          if (line.startsWith("# ")) {
-                                              return (
-                                                  <h1
-                                                      key={index}
-                                                      className="text-3xl font-bold mt-8 mb-6 text-primary-navy border-b-2 border-accent-red-light pb-2"
-                                                      style={{ color: "#000D25 !important" }}
-                                                  >
-                                                      {line.slice(2)}
-                                                  </h1>
-                                              );
-                                          }
-                                          if (line.startsWith("## ")) {
-                                              return (
-                                                  <div key={index} className="mt-6 mb-4">
-                                                      <h2
-                                                          className="text-xl font-semibold mb-3 text-primary-navy bg-accent-gray-lightest px-4 py-2 rounded-lg border-l-4 border-accent-red-light"
-                                                          style={{ color: "#000D25 !important" }}
-                                                      >
-                                                          {line.slice(3)}
-                                                      </h2>
-                                                  </div>
-                                              );
-                                          }
-                                          if (line.startsWith("### ")) {
-                                              return (
-                                                  <h3
-                                                      key={index}
-                                                      className="text-lg font-medium mt-4 mb-2 text-primary-navy"
-                                                      style={{ color: "#000D25 !important" }}
-                                                  >
-                                                      {line.slice(4)}
-                                                  </h3>
-                                              );
-                                          }
-                                          if (line.startsWith("- ")) {
-                                              return (
-                                                  <li
-                                                      key={index}
-                                                      className="ml-6 mb-2 text-gray-700 flex items-start"
-                                                      style={{ color: "#000D25 !important" }}
-                                                  >
-                                                      <span className="text-accent-red-light mr-2 mt-1">•</span>
-                                                      {line.slice(2)}
-                                                  </li>
-                                              );
-                                          }
-                                          if (line.match(/^\d+\./)) {
-                                              return (
-                                                  <li
-                                                      key={index}
-                                                      className="ml-6 mb-2 text-gray-700 flex items-start"
-                                                      style={{ color: "#000D25 !important" }}
-                                                  >
-                                                      <span className="text-accent-red-light mr-2 font-semibold">
-                                                          {line.match(/^\d+/)?.[0]}.
-                                                      </span>
-                                                      {line.replace(/^\d+\.\s*/, "")}
-                                                  </li>
-                                              );
-                                          }
-                                          if (line.trim() === "") {
-                                              return <div key={index} className="h-2" />;
-                                          }
-                                          return (
-                                              <div key={index} className="bg-gray-50 p-4 rounded-lg border-l-2 border-accent-blue mb-4">
-                                                  <p 
-                                                      className="text-gray-800 leading-relaxed"
-                                                      style={{ color: "#000D25 !important" }}
-                                                  >
-                                                      {line}
-                                                  </p>
-                                              </div>
-                                          );
-                                      })}
-                              </div>
+                          <div className="p-4 lg:p-6">
+                              <MarkdownRenderer 
+                                  content={currentStep.content}
+                                  className="space-y-4"
+                              />
 
                               {currentStep.codeSnippet && (
                                   <div className="mt-6 space-y-4">
@@ -464,7 +458,7 @@ export default function Home() {
                                       onClick={goToNextStep}
                                       disabled={
                                           currentStepIndex ===
-                                          workshopSteps.length - 1
+                                          activeWorkshopSteps.length - 1
                                       }
                                       className="nav-btn-next px-6 py-2 text-sm font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-twilio"
                                   >
@@ -476,8 +470,8 @@ export default function Home() {
                   </div>
 
                   {/* Phone Simulator */}
-                  <div className="xl:col-span-4">
-                      <div className="sticky top-8 space-y-6">
+                  <div className="lg:col-span-2 xl:col-span-4">
+                      <div className="sticky top-8 space-y-4 lg:space-y-6">
                           {/* Contextual Illustrations */}
                           {currentStep.id === "welcome" && (
                               <div className="bg-white rounded-xl shadow-twilio border border-accent-gray-light p-6 text-center">

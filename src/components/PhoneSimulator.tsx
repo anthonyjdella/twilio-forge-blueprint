@@ -99,7 +99,7 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
   };
 
   return (
-    <div className={`bg-black rounded-3xl p-2 shadow-2xl w-72 ${isDarkMode ? 'phone-simulator-dark' : 'phone-simulator-light'} ${className}`}>
+    <div className={`bg-black rounded-3xl p-2 shadow-2xl w-64 lg:w-72 xl:w-80 ${isDarkMode ? 'phone-simulator-dark' : 'phone-simulator-light'} ${className}`}>
       {/* Phone Frame */}
       <div className={`rounded-2xl overflow-hidden transition-colors ${isDarkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
         {/* Status Bar */}

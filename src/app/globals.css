@@ -39,185 +39,88 @@ button:focus {
   scroll-padding: 0 !important;
 }
 
-/* COMPREHENSIVE TEXT VISIBILITY FIXES */
+/* UNIVERSAL DARK BLUE TEXT - EVERYTHING IS DARK BLUE EXCEPT PHONE SIMULATOR DARK MODE */
 
-/* AUTHENTICATION MODAL - Force dark text on white modal background */
-.fixed.inset-0 .bg-white h2,
-.fixed.inset-0 .bg-white label,
-.fixed.inset-0 .bg-white p,
-.fixed.inset-0 .bg-white span,
-.fixed.inset-0 .bg-white div {
+/* RESET ALL TEXT TO DARK BLUE */
+* {
   color: #000D25 !important;
 }
 
-/* AUTHENTICATED USER SECTION - Force dark text for logged-in user info */
-header .flex.items-center.space-x-3 div,
-header .flex.items-center.space-x-3 span,
-header .flex.items-center.space-x-3 button {
+/* ALL ELEMENTS - FORCE DARK BLUE */
+h1, h2, h3, h4, h5, h6, p, span, div, li, label, a, button, input, textarea, select {
   color: #000D25 !important;
 }
 
-/* HEADER - Force dark text on white header background */
-header.bg-white,
-header.bg-white *,
-header h1, 
-header h2, 
-header p, 
-header span, 
-header div,
-header .text-primary-navy,
-header .text-accent-gray-dark,
-header .text-sm {
+/* ALL CONTAINERS - FORCE DARK BLUE TEXT */
+body, main, header, footer, section, article, aside, nav {
   color: #000D25 !important;
 }
 
-/* DEFAULT WHITE BACKGROUND CONTAINERS - Dark text */
-.bg-white,
-.bg-gray-100,
-.bg-gray-50,
-.bg-accent-gray-lightest {
+/* ALL CHILDREN OF ANY ELEMENT - FORCE DARK BLUE */
+body *, main *, header *, footer *, section *, article *, aside *, nav * {
   color: #000D25 !important;
 }
 
-.bg-white h1, .bg-white h2, .bg-white h3, .bg-white h4, .bg-white h5, .bg-white h6,
-.bg-white p, .bg-white span, .bg-white div, .bg-white li, .bg-white label,
-.bg-gray-100 h1, .bg-gray-100 h2, .bg-gray-100 h3, .bg-gray-100 h4, .bg-gray-100 h5, .bg-gray-100 h6,
-.bg-gray-100 p, .bg-gray-100 span, .bg-gray-100 div, .bg-gray-100 li, .bg-gray-100 label,
-.bg-gray-50 h1, .bg-gray-50 h2, .bg-gray-50 h3, .bg-gray-50 h4, .bg-gray-50 h5, .bg-gray-50 h6,
-.bg-gray-50 p, .bg-gray-50 span, .bg-gray-50 div, .bg-gray-50 li, .bg-gray-50 label {
+/* ALL BACKGROUND TYPES - FORCE DARK BLUE TEXT */
+.bg-white, .bg-white *,
+.bg-gray-100, .bg-gray-100 *,
+.bg-gray-50, .bg-gray-50 *,
+.bg-accent-gray-lightest, .bg-accent-gray-lightest *,
+.bg-twilio-gradient, .bg-twilio-gradient *,
+.bg-twilio-dark-gradient, .bg-twilio-dark-gradient *,
+.bg-black, .bg-black *,
+.bg-gray-900, .bg-gray-900 *,
+.bg-gray-800, .bg-gray-800 *,
+.bg-gray-700, .bg-gray-700 *,
+.bg-primary-navy, .bg-primary-navy * {
   color: #000D25 !important;
 }
 
-/* DARK BACKGROUNDS - White text */
-.bg-twilio-gradient,
-.bg-twilio-dark-gradient,
-.bg-black,
-.bg-gray-900,
-.bg-gray-800,
-.bg-gray-700,
-.bg-primary-navy {
-  color: white !important;
-}
-
-.bg-twilio-gradient h1, .bg-twilio-gradient h2, .bg-twilio-gradient h3, .bg-twilio-gradient h4, .bg-twilio-gradient h5, .bg-twilio-gradient h6,
-.bg-twilio-gradient p, .bg-twilio-gradient span, .bg-twilio-gradient div, .bg-twilio-gradient li, .bg-twilio-gradient label,
-.bg-twilio-dark-gradient h1, .bg-twilio-dark-gradient h2, .bg-twilio-dark-gradient h3, .bg-twilio-dark-gradient h4, .bg-twilio-dark-gradient h5, .bg-twilio-dark-gradient h6,
-.bg-twilio-dark-gradient p, .bg-twilio-dark-gradient span, .bg-twilio-dark-gradient div, .bg-twilio-dark-gradient li, .bg-twilio-dark-gradient label,
-.bg-black h1, .bg-black h2, .bg-black h3, .bg-black h4, .bg-black h5, .bg-black h6,
-.bg-black p, .bg-black span, .bg-black div, .bg-black li, .bg-black label,
-.bg-gray-900 h1, .bg-gray-900 h2, .bg-gray-900 h3, .bg-gray-900 h4, .bg-gray-900 h5, .bg-gray-900 h6,
-.bg-gray-900 p, .bg-gray-900 span, .bg-gray-900 div, .bg-gray-900 li, .bg-gray-900 label,
-.bg-gray-800 h1, .bg-gray-800 h2, .bg-gray-800 h3, .bg-gray-800 h4, .bg-gray-800 h5, .bg-gray-800 h6,
-.bg-gray-800 p, .bg-gray-800 span, .bg-gray-800 div, .bg-gray-800 li, .bg-gray-800 label,
-.bg-gray-700 h1, .bg-gray-700 h2, .bg-gray-700 h3, .bg-gray-700 h4, .bg-gray-700 h5, .bg-gray-700 h6,
-.bg-gray-700 p, .bg-gray-700 span, .bg-gray-700 div, .bg-gray-700 li, .bg-gray-700 label,
-.bg-primary-navy h1, .bg-primary-navy h2, .bg-primary-navy h3, .bg-primary-navy h4, .bg-primary-navy h5, .bg-primary-navy h6,
-.bg-primary-navy p, .bg-primary-navy span, .bg-primary-navy div, .bg-primary-navy li, .bg-primary-navy label {
-  color: white !important;
-}
-
-/* NAVIGATION - Current step (Twilio red) */
-.nav-current,
-.nav-current *,
-.nav-current h1, .nav-current h2, .nav-current h3, .nav-current h4, .nav-current h5, .nav-current h6,
-.nav-current p, .nav-current span, .nav-current div, .nav-current li, .nav-current label,
-.nav-current .block, .nav-current .text-xs {
-  color: #B10F23 !important;
-}
-
-/* NAVIGATION - Completed steps (B10F23 as requested) */
-.nav-completed,
-.nav-completed *,
-.nav-completed h1, .nav-completed h2, .nav-completed h3, .nav-completed h4, .nav-completed h5, .nav-completed h6,
-.nav-completed p, .nav-completed span, .nav-completed div, .nav-completed li, .nav-completed label,
-.nav-completed .block, .nav-completed .text-xs {
-  color: #B10F23 !important;
-}
-
-/* NAVIGATION - Regular items (dark navy) */
-.bg-white nav button:not(.nav-current):not(.nav-completed),
-.bg-white nav button:not(.nav-current):not(.nav-completed) *,
-.bg-white nav button:not(.nav-current):not(.nav-completed) span,
-.bg-white nav button:not(.nav-current):not(.nav-completed) .block,
-.bg-white nav button:not(.nav-current):not(.nav-completed) .text-xs {
+/* NAVIGATION - KEEP DARK BLUE */
+.nav-current, .nav-current *,
+.nav-completed, .nav-completed *,
+nav, nav *, button, button * {
   color: #000D25 !important;
 }
 
-/* PROSE CONTENT - Main content areas */
-.bg-white .prose,
-.bg-white .prose *,
-.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6,
-.prose p, .prose li, .prose span, .prose div, .prose label {
+/* PROSE AND CONTENT - KEEP DARK BLUE */
+.prose, .prose *,
+.markdown-content, .markdown-content * {
   color: #000D25 !important;
 }
 
-/* DEFAULT ELEMENT COLORS */
-h1, h2, h3, h4, h5, h6 {
-  color: #000D25;
-}
-
-p, span, div, li, label {
-  color: #000D25;
-}
-
-/* RESOURCES SECTION - Links and text */
-.bg-white a.flex.items-center,
-.bg-white a.flex.items-center *,
-.bg-white a.flex.items-center .font-medium,
-.bg-white a.flex.items-center .text-xs {
+/* OVERRIDE ANY TAILWIND COLOR CLASSES */
+.text-white, .text-gray-100, .text-gray-200, .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900,
+.text-red-100, .text-red-200, .text-red-300, .text-red-400, .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900,
+.text-blue-100, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900,
+.text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-green-600, .text-green-700, .text-green-800, .text-green-900,
+.text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900,
+.text-purple-100, .text-purple-200, .text-purple-300, .text-purple-400, .text-purple-500, .text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900,
+.text-pink-100, .text-pink-200, .text-pink-300, .text-pink-400, .text-pink-500, .text-pink-600, .text-pink-700, .text-pink-800, .text-pink-900,
+.text-indigo-100, .text-indigo-200, .text-indigo-300, .text-indigo-400, .text-indigo-500, .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900 {
   color: #000D25 !important;
 }
 
-/* TAILWIND UTILITY OVERRIDES */
-.text-twilio-primary {
+/* OVERRIDE ANY STYLE ATTRIBUTES */
+*[style*="color: white"],
+*[style*="color: #fff"],
+*[style*="color: #ffffff"],
+*[style*="color: rgb(255, 255, 255)"],
+*[style*="color: rgba(255, 255, 255"] {
   color: #000D25 !important;
 }
 
-.text-accent-gray-dark {
-  color: #000D25 !important;
-}
-
-.text-primary-navy {
-  color: #000D25 !important;
-}
-
-.text-sm.text-accent-gray-dark {
-  color: #000D25 !important;
-}
-
-/* FORCE ALL WHITE BACKGROUND CONTENT TO BE DARK */
-.bg-white * {
-  color: #000D25;
-}
-
-/* PREVENT WHITE TEXT ON WHITE BACKGROUNDS */
-.bg-white .text-white:not(.nav-current):not(.bg-twilio-gradient *):not(.bg-twilio-dark-gradient *) {
-  color: #000D25 !important;
-}
-
-/* FORCE CONTEXTUAL ILLUSTRATION TITLES */
-.bg-white h3.font-bold,
-.bg-white h3[style*="000D25"],
-div.bg-white h3.font-bold,
-div.bg-white h3[style*="000D25"] {
-  color: #000D25 !important;
-}
-
-/* BUTTONS */
-button {
-  color: inherit;
-}
-
-/* INPUTS */
+/* INPUTS AND PLACEHOLDERS */
 input, textarea, select {
-  color: #000D25;
+  color: #000D25 !important;
 }
 
 input::placeholder, textarea::placeholder {
-  color: #6B7280;
+  color: #000D25 !important;
+  opacity: 0.6;
 }
 
-/* PHONE SIMULATOR - Dark mode */
+/* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */
 .phone-simulator-dark,
 .phone-simulator-dark *,
 .phone-simulator-dark input,
@@ -236,7 +139,7 @@ input::placeholder, textarea::placeholder {
   color: white !important;
 }
 
-/* PHONE SIMULATOR - Light mode */
+/* PHONE SIMULATOR - Light mode - ALSO DARK BLUE */
 .phone-simulator-light,
 .phone-simulator-light *,
 .phone-simulator-light input,
@@ -322,4 +225,114 @@ input::placeholder, textarea::placeholder {
 
 .nav-btn-next:hover {
   background-color: #F83D53 !important;
+}
+
+/* MARKDOWN CONTENT STYLING - KEEP STRUCTURE BUT ALL TEXT DARK BLUE */
+.markdown-content h1 {
+  color: #000D25 !important;
+  font-size: 1.875rem;
+  font-weight: bold;
+  margin-top: 2rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid #F22F46;
+  padding-bottom: 0.5rem;
+}
+
+.markdown-content h2 {
+  color: #000D25 !important;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  background: #F9F9F9;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border-left: 4px solid #F22F46;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.markdown-content h3 {
+  color: #000D25 !important;
+  font-size: 1.125rem;
+  font-weight: 500;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content h4,
+.markdown-content h5,
+.markdown-content h6 {
+  color: #000D25 !important;
+  font-size: 1rem;
+  font-weight: 500;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content p {
+  color: #000D25 !important;
+  line-height: 1.625;
+  margin-bottom: 1rem;
+}
+
+.markdown-content ol,
+.markdown-content ul {
+  color: #000D25 !important;
+  margin-left: 1.5rem;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.markdown-content li {
+  color: #000D25 !important;
+  font-weight: 400;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content ol {
+  list-style-type: decimal;
+}
+
+.markdown-content ul {
+  list-style-type: disc;
+}
+
+.markdown-content ol li {
+  list-style: none;
+  margin-left: -1.5rem;
+}
+
+.markdown-content ul li:has(input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.markdown-content input[type="checkbox"] {
+  margin-right: 0.5rem;
+  align-self: flex-start;
+  margin-top: -2px;
+  accent-color: #F22F46;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid #D1D5DB;
+  padding-left: 1rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin: 1rem 0;
+  background: #F9FAFB;
+  font-style: italic;
+  color: #000D25 !important;
+}
+
+.markdown-content a {
+  color: #000D25 !important;
+  text-decoration: underline;
+}
+
+.markdown-content a:hover {
+  color: #000D25 !important;
 }

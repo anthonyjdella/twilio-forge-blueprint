@@ -1,131 +1,191 @@
 import { CodeExecutionResult, PhoneMessage } from '@/types';
 
-// Simulate code execution for the workshop
+// Create a safe JavaScript execution environment
+function createSafeExecutionContext() {
+  const outputLines: string[] = [];
+  const errorLines: string[] = [];
+  
+  // Create a safe console object that captures output
+  const safeConsole = {
+    log: (...args: any[]) => {
+      const output = args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg, null, 2);
+          } catch {
+            return '[Object]';
+          }
+        }
+        return String(arg);
+      }).join(' ');
+      outputLines.push(output);
+    },
+    error: (...args: any[]) => {
+      const output = args.map(arg => String(arg)).join(' ');
+      errorLines.push(`Error: ${output}`);
+    },
+    warn: (...args: any[]) => {
+      const output = args.map(arg => String(arg)).join(' ');
+      outputLines.push(`Warning: ${output}`);
+    },
+    info: (...args: any[]) => {
+      const output = args.map(arg => String(arg)).join(' ');
+      outputLines.push(`Info: ${output}`);
+    }
+  };
+
+  // Create mock Twilio objects for workshop simulation
+  const mockTwilio = {
+    messages: {
+      create: (options: any) => {
+        outputLines.push(`📤 Twilio message created:`);
+        outputLines.push(`  To: ${options.to || '[missing]'}`);
+        outputLines.push(`  From: ${options.from || '[missing]'}`);
+        outputLines.push(`  Body: ${options.body || '[missing]'}`);
+        if (options.contentSid) {
+          outputLines.push(`  ContentSid: ${options.contentSid}`);
+        }
+        return Promise.resolve({ sid: 'SM' + Math.random().toString(36).substr(2, 32) });
+      }
+    }
+  };
+
+  // Create mock Express.js objects
+  const mockApp = {
+    listen: (port: number, callback?: () => void) => {
+      outputLines.push(`🚀 Server listening on port ${port}`);
+      if (callback) {
+        try {
+          callback();
+        } catch (e) {
+          errorLines.push(`Error in listen callback: ${e}`);
+        }
+      }
+      return { close: () => {} };
+    },
+    post: (path: string, handler: any) => {
+      outputLines.push(`📡 POST endpoint created: ${path}`);
+      return mockApp;
+    },
+    get: (path: string, handler: any) => {
+      outputLines.push(`📡 GET endpoint created: ${path}`);
+      return mockApp;
+    },
+    use: (middleware: any) => {
+      outputLines.push(`🔧 Middleware added`);
+      return mockApp;
+    }
+  };
+
+  // Create require function for common modules
+  const mockRequire = (module: string) => {
+    switch (module) {
+      case 'express':
+        return () => mockApp;
+      case 'twilio':
+        return () => mockTwilio;
+      default:
+        outputLines.push(`📦 Module loaded: ${module}`);
+        return {};
+    }
+  };
+
+  return {
+    console: safeConsole,
+    twilio: mockTwilio,
+    app: mockApp,
+    express: () => mockApp,
+    require: mockRequire,
+    process: {
+      env: { NODE_ENV: 'development' }
+    },
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+    Date,
+    Math,
+    JSON,
+    parseInt,
+    parseFloat,
+    isNaN,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    outputLines,
+    errorLines
+  };
+}
+
+// Execute JavaScript code in a safe environment
 export async function executeCode(code: string): Promise<CodeExecutionResult> {
   // Simulate execution delay
-  await new Promise(resolve => setTimeout(resolve, 2000));
+  await new Promise(resolve => setTimeout(resolve, 1000));
 
-  // Basic syntax checking and simulation
   try {
-    // Check for common syntax errors
-    if (code.includes('twilio.messages.create') && !code.includes('from:')) {
+    // Create safe execution context
+    const context = createSafeExecutionContext();
+    
+    // Create a function that runs the code in the safe context
+    const safeEval = new Function(
+      'console', 'twilio', 'app', 'express', 'require', 'process',
+      'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
+      'Date', 'Math', 'JSON', 'parseInt', 'parseFloat', 'isNaN',
+      'Number', 'String', 'Boolean', 'Array', 'Object',
+      'outputLines', 'errorLines',
+      `
+      try {
+        ${code}
+        return { success: true, output: outputLines.join('\\n'), errors: errorLines };
+      } catch (error) {
+        errorLines.push(error.message);
+        return { success: false, output: outputLines.join('\\n'), errors: errorLines };
+      }
+      `
+    );
+
+    // Execute the code
+    const result = safeEval(
+      context.console, context.twilio, context.app, context.express, context.require, context.process,
+      context.setTimeout, context.setInterval, context.clearTimeout, context.clearInterval,
+      context.Date, context.Math, context.JSON, context.parseInt, context.parseFloat, context.isNaN,
+      context.Number, context.String, context.Boolean, context.Array, context.Object,
+      context.outputLines, context.errorLines
+    );
+
+    if (!result.success) {
       return {
         success: false,
-        error: `Error: Missing required 'from' parameter in twilio.messages.create()
-        
-  at Object.create (/node_modules/twilio/lib/rest/api/v2010/account/message.js:123:15)
-  at server.js:15:23
-  
-💡 Tip: Make sure to include the 'from' parameter with your Twilio phone number`
+        error: result.errors.join('\n') || 'Unknown execution error'
       };
     }
 
-    if (code.includes('app.listen') && !code.includes('app.post')) {
-      return {
-        success: false,
-        error: `Error: Server started but no webhook endpoints defined
-        
-💡 Tip: Add app.post('/webhook', ...) to handle incoming messages`
-      };
-    }
-
-    // Simulate successful execution based on code content
-    let output = '';
+    // Check for Twilio-specific patterns to generate phone messages
     let phoneMessages: PhoneMessage[] = [];
-
-    if (code.includes('console.log')) {
-      const matches = code.match(/console\.log\(['"`](.*?)['"`]\)/g);
-      if (matches) {
-        matches.forEach(match => {
-          const message = match.match(/console\.log\(['"`](.*?)['"`]\)/)?.[1];
-          if (message) {
-            output += `${message}\n`;
-          }
-        });
-      }
-    }
-
-    if (code.includes('app.listen')) {
-      const portMatch = code.match(/app\.listen\((\d+)\)/);
-      const port = portMatch ? portMatch[1] : '3000';
-      output += `🚀 TwiliTransit server started on port ${port}\n`;
-      output += `📱 Webhook endpoint: http://localhost:${port}/webhook\n`;
-      output += `✅ Ready to receive Twilio webhooks\n`;
-    }
-
     if (code.includes('twilio.messages.create')) {
-      output += `📤 Message sent successfully!\n`;
-      output += `💬 RCS message delivered to user\n`;
-      
-      // Generate simulated phone messages based on code
-      if (code.includes('contentSid')) {
-        phoneMessages.push({
-          id: Date.now().toString(),
-          type: 'rcs',
-          content: 'Route options sent to your phone!',
-          timestamp: new Date(),
-          sender: 'bot',
-          metadata: {
-            quickReplies: ['Select Route', 'View Details', 'Cancel']
-          }
-        });
-      } else {
-        phoneMessages.push({
-          id: Date.now().toString(),
-          type: 'text',
-          content: 'Message sent from your TwiliTransit app!',
-          timestamp: new Date(),
-          sender: 'bot'
-        });
-      }
-    }
-
-    if (code.includes('sendRouteOptions')) {
-      output += `🗺️  Route options generated\n`;
-      output += `📍 3 routes found: Express Bus, Mixed Transit, Rideshare\n`;
-      
-      phoneMessages = [{
-        id: '1',
-        type: 'carousel',
-        content: 'Here are your route options:',
+      phoneMessages.push({
+        id: Date.now().toString(),
+        type: 'text',
+        content: 'Message sent from your code!',
         timestamp: new Date(),
-        sender: 'bot',
-        metadata: {
-          cards: [
-            {
-              title: 'Express Bus',
-              description: '🚌 Direct • 35 min • $5.50',
-              actions: [{ label: 'Select', action: 'select_express' }]
-            },
-            {
-              title: 'Mixed Transit',
-              description: '🚌⛴️🚇 Scenic • 45 min • $3.25',
-              actions: [{ label: 'Select', action: 'select_mixed' }]
-            }
-          ]
-        }
-      }];
+        sender: 'bot'
+      });
     }
 
-    if (!output) {
-      output = `✅ Code compiled successfully\n📝 No console output generated\n💡 Try adding console.log() statements to see output`;
-    }
+    const output = result.output || 'Code executed successfully (no output)';
 
     return {
       success: true,
-      output: output.trim(),
+      output,
       phoneMessages: phoneMessages.length > 0 ? phoneMessages : undefined
     };
 
   } catch (error) {
     return {
       success: false,
-      error: `SyntaxError: Unexpected token
-      
-  at Module._compile (internal/modules/cjs/loader.js:723:23)
-  at server.js:1:1
-  
-💡 Tip: Check your JavaScript syntax and try again`
+      error: `JavaScript Error: ${error instanceof Error ? error.message : 'Unknown error'}\n\n💡 Check your syntax and try again`
     };
   }
 }
