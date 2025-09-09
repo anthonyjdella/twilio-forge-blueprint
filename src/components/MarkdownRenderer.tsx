@@ -59,10 +59,12 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
       marked.setOptions({
         breaks: true,
         gfm: true,
+        langPrefix: 'language-',
+        highlight: null,
       });
 
       // Simple approach - just parse the markdown and then post-process
-      const baseResult = marked.parse(processedContent);
+      const baseResult = marked.parse(processedContent) as string;
       
       // Base parsing complete
       
@@ -87,41 +89,82 @@ export default function MarkdownRenderer({ content, className = '' }: MarkdownRe
         '<h$1 class="text-base font-medium mt-3 mb-2 text-gray-800">$3</h$1>'
       );
       
-      // Style paragraphs - NO INLINE STYLES
-      styledResult = styledResult.replace(
-        /<p([^>]*)>/g, 
-        '<p class="text-gray-800 leading-relaxed mb-4">'
-      );
-      
       // Style links
       styledResult = styledResult.replace(
         /<a\s+href="([^"]*)"([^>]*)>/g, 
         '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline">'
       );
       
-      // Style code blocks to look like beautiful terminal windows
+      // Process ALL code blocks with consistent terminal styling and multi-line command support
       styledResult = styledResult.replace(
-        /<pre><code([^>]*)>/g, 
-        `<div class="my-8 rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900">
-          <div class="bg-gradient-to-r from-gray-800 to-gray-700 px-4 py-3 flex items-center justify-between border-b border-gray-600">
-            <div class="flex items-center space-x-3">
-              <div class="flex space-x-2">
-                <div class="w-3 h-3 rounded-full bg-red-500 shadow-sm"></div>
-                <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                <div class="w-3 h-3 rounded-full bg-green-500 shadow-sm"></div>
+        /<pre><code class="language-([^"]*)">([\s\S]*?)<\/code><\/pre>/g,
+        (_match: string, lang: string, codeContent: string) => {
+          const decodedContent = codeContent
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#x27;/g, "'")
+            // Format multi-line commands properly for bash/shell
+            .replace(lang === 'bash' ? /&&\s*/g : /(?!.*)/g, ' &&\n')
+            .replace(lang === 'bash' ? /;\s*/g : /(?!.*)/g, ';\n')
+            .replace(lang === 'bash' ? /\|\s*/g : /(?!.*)/g, ' |\n');
+          
+          const displayLang = lang || 'code';
+          const isShell = ['bash', 'sh', 'shell', 'zsh'].includes(lang);
+          
+          return `<div class="mb-8 rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
+            <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">
+              <div class="flex items-center space-x-3">
+                <div class="flex space-x-2">
+                  <div class="w-3 h-3 rounded-full bg-red-500 shadow-sm terminal-dot"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm terminal-dot"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-500 shadow-sm terminal-dot"></div>
+                </div>
+                <div class="text-gray-300 text-xs font-mono ml-2">Terminal</div>
               </div>
-              <div class="text-gray-300 text-xs font-mono ml-2">Terminal</div>
+              <div class="text-gray-400 text-xs font-mono">${displayLang}</div>
             </div>
-            <div class="text-gray-400 text-xs font-mono">bash</div>
-          </div>
-          <pre class="bg-gray-900 text-green-400 p-6 overflow-x-auto font-mono text-sm leading-loose tracking-wide"><code class="font-mono text-green-400" style="font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 14px; line-height: 1.6;">`
+            <pre class="bg-gray-900 text-green-400 p-6 overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content"><code class="font-mono text-green-400 terminal-code">${decodedContent}</code></pre>
+          </div>`;
+        }
       );
       
-      // Close the terminal window structure
+      // Style paragraphs - NO INLINE STYLES (AFTER code block processing)
       styledResult = styledResult.replace(
-        /<\/code><\/pre>/g,
-        '</code></pre></div>'
+        /<p([^>]*)>/g, 
+        '<p class="text-gray-800 leading-relaxed mb-4">'
       );
+      
+
+      // Handle code blocks without language classes
+      styledResult = styledResult.replace(
+        /<pre><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g,
+        (_match: string, _attrs: string, codeContent: string) => {
+          const decodedContent = codeContent
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#x27;/g, "'");
+          
+          return `<div class="mb-8 rounded-xl overflow-hidden shadow-2xl border border-gray-700 bg-gray-900 terminal-block">
+            <div class="bg-gray-800 px-4 py-3 flex items-center justify-between border-b border-gray-600">
+              <div class="flex items-center space-x-3">
+                <div class="flex space-x-2">
+                  <div class="w-3 h-3 rounded-full bg-red-500 shadow-sm terminal-dot"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm terminal-dot"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-500 shadow-sm terminal-dot"></div>
+                </div>
+                <div class="text-gray-300 text-xs font-mono ml-2">Terminal</div>
+              </div>
+              <div class="text-gray-400 text-xs font-mono">bash</div>
+            </div>
+            <pre class="bg-gray-900 text-green-400 p-6 overflow-x-auto font-mono text-sm leading-loose tracking-wide terminal-content"><code class="font-mono text-green-400 terminal-code">${decodedContent}</code></pre>
+          </div>`;
+        }
+      );
+
       
       // Style lists - NO INLINE STYLES
       styledResult = styledResult.replace(

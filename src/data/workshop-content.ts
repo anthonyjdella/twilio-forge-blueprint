@@ -1,10 +1,18 @@
 import { WorkshopStep, PhoneMessage } from '@/types';
+import { use } from 'react';
 
 const welcomeMessages: PhoneMessage[] = [
   {
     id: '1',
     type: 'text',
     content: 'Welcome to TwiliTransit! 🚌',
+    timestamp: new Date(),
+    sender: 'bot'
+  },
+  {
+    id: '2',
+    type: 'rcs',
+    content: "This is a virtual phone interface we'll use to simulate a mobile phone.",
     timestamp: new Date(),
     sender: 'bot'
   }
@@ -134,6 +142,9 @@ Before we start building, let's make sure you have everything you need.
 3. Set up RCS sender (we'll guide you through this)
 
 ## Development Environment
+
+Here are the commands you need to run:
+
 \`\`\`bash
 # Clone the starter project
 git clone https://github.com/kaustavdm/forge-messaging-reimagined.git
@@ -443,6 +454,40 @@ function handleFerryTransfer(userPhone) {
 
 This stage demonstrates seamless multi-modal transportation coordination.`,
         estimatedTime: 10,
+        codeSnippet: `// Ferry Transfer Stage - Interactive Implementation
+function handleFerryTransfer(userPhone) {
+  console.log('🚌➡️⛴️ Processing ferry transfer for:', userPhone);
+  
+  const transferMessage = {
+    from: twilioNumber,
+    to: userPhone,
+    body: \`🚌➡️⛴️ Transfer time!
+    
+📍 Exit bus at Ferry Terminal
+🚶‍♂️ Walk 2 minutes to Dock B  
+⛴️ Next ferry: 3:15 PM (8 minutes)
+🎫 Same ticket works for ferry\`
+  };
+  
+  // Send transfer notification
+  const result = twilio.messages.create(transferMessage);
+  console.log('Transfer notification sent!');
+  
+  // Set up ferry boarding reminder
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: '⛴️ Ferry boarding now at Dock B! All aboard!'
+    });
+    console.log('Ferry boarding reminder sent!');
+  }, 480000); // 8 minutes
+  
+  return result;
+}
+
+// Test the ferry transfer
+handleFerryTransfer('+15551234567');`,
         phonePreview: [
             {
                 id: "1",
@@ -518,6 +563,46 @@ function sendFerryUpdates(userPhone) {
 ## Connection Preparation
 As the ferry approaches the destination, prepare users for their metro connection.`,
         estimatedTime: 8,
+        codeSnippet: `// Ferry Crossing Stage - Live Updates Implementation
+function sendFerryUpdates(userPhone) {
+  console.log('⛴️ Ferry departed! Starting crossing updates for:', userPhone);
+  
+  // Departure confirmation
+  twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    body: '⛴️ Ferry departed! Enjoy the 20-minute scenic crossing. Updates coming!'
+  });
+  
+  // Halfway update
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: \`⛴️ Halfway across the bay! 
+      
+🌊 Smooth sailing today
+📍 ETA Metro Terminal: 10 minutes  
+🚇 Metro Line 3 ready for boarding\`
+    });
+    console.log('Halfway update sent! 🌊');
+  }, 600000); // 10 minutes
+  
+  // Approach warning
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: '🏁 Almost there! Metro Terminal approaching. Prepare for metro connection!'
+    });
+    console.log('Approach warning sent! 🏁');
+  }, 1080000); // 18 minutes
+  
+  console.log('Ferry crossing updates scheduled! ⛴️');
+}
+
+// Start ferry crossing updates
+sendFerryUpdates('+15551234567');`,
         phonePreview: [
             {
                 id: "1",
@@ -579,6 +664,49 @@ function handleMetroConnection(userPhone) {
 ## Final Preparations
 As users board the metro, provide airport-specific information and prepare for journey completion.`,
         estimatedTime: 10,
+        codeSnippet: `// Metro Connection Stage - Final Leg Implementation
+function handleMetroConnection(userPhone) {
+  console.log('🚇 Processing metro connection for:', userPhone);
+  
+  const metroInfo = {
+    platform: 'Platform 2',
+    line: 'Blue Line to Airport',
+    nextTrain: '4:05 PM',
+    duration: '12 minutes to airport',
+    terminal: 'Terminal 3'
+  };
+  
+  // Send metro connection info
+  twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    body: \`⛴️🚇 Ferry docked! Metro connection ready:
+
+📍 Platform: \${metroInfo.platform}
+🚇 Line: \${metroInfo.line}  
+🕐 Next train: \${metroInfo.nextTrain}
+⏱️  Duration: \${metroInfo.duration}
+✈️  Destination: \${metroInfo.terminal}\`
+  });
+  
+  console.log('Metro connection info sent! 🚇');
+  
+  // Send boarding confirmation after 3 minutes
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: '🚇 All aboard! Final stretch to the airport. ETA: 12 minutes!'
+    });
+    console.log('Metro boarding confirmation sent! 🎯');
+  }, 180000); // 3 minutes
+  
+  return metroInfo;
+}
+
+// Execute metro connection
+const connection = handleMetroConnection('+15551234567');
+console.log('Metro connection scheduled:', connection);`,
         phonePreview: [
             {
                 id: "1",
@@ -652,6 +780,52 @@ function completeJourney(userPhone, journeyData) {
 ## Workshop Completion
 Congratulations! You've built a complete multi-modal transportation assistant using Twilio RCS messaging.`,
         estimatedTime: 8,
+        codeSnippet: `// Journey Completion Stage - Final Success Implementation
+function completeJourney(userPhone, journeyData) {
+  console.log('🎉 Completing journey for:', userPhone);
+  
+  const summary = {
+    totalTime: '52 minutes',
+    totalCost: '$3.25', 
+    modesUsed: ['Bus', 'Ferry', 'Metro'],
+    startLocation: 'TwiliTown Downtown',
+    endLocation: 'Signal City Airport',
+    satisfaction: 'pending'
+  };
+  
+  // Send journey completion message
+  twilio.messages.create({
+    from: twilioNumber,
+    to: userPhone,
+    body: \`🎉 Journey Complete! Welcome to Signal City Airport!
+
+📊 Trip Summary:
+⏱️  Total time: \${summary.totalTime}
+💰 Total cost: \${summary.totalCost}
+🚌⛴️🚇 Modes: \${summary.modesUsed.join(' → ')}
+📍 \${summary.startLocation} → \${summary.endLocation}
+
+Thanks for using TwiliTransit! 🚌✨\`
+  });
+  
+  console.log('Journey completion sent! 🎯');
+  
+  // Request feedback after a short delay
+  setTimeout(() => {
+    twilio.messages.create({
+      from: twilioNumber,
+      to: userPhone,
+      body: '🌟 How was your TwiliTransit experience? Reply with 1-5 stars!'
+    });
+    console.log('Feedback request sent! ⭐');
+  }, 30000); // 30 seconds
+  
+  return summary;
+}
+
+// Complete the journey
+const journeyResult = completeJourney('+15551234567', {});
+console.log('🏁 Journey completed successfully!', journeyResult);`,
         phonePreview: [
             {
                 id: "1",

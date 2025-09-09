@@ -41,13 +41,13 @@ button:focus {
 
 /* UNIVERSAL DARK BLUE TEXT - EVERYTHING IS DARK BLUE EXCEPT PHONE SIMULATOR DARK MODE */
 
-/* RESET ALL TEXT TO DARK BLUE */
-* {
+/* RESET ALL TEXT TO DARK BLUE (except terminal dots) */
+*:not(.terminal-dot) {
   color: #000D25 !important;
 }
 
-/* ALL ELEMENTS - FORCE DARK BLUE */
-h1, h2, h3, h4, h5, h6, p, span, div, li, label, a, button, input, textarea, select {
+/* ALL ELEMENTS - FORCE DARK BLUE (except terminal dots) */
+h1:not(.terminal-dot), h2:not(.terminal-dot), h3:not(.terminal-dot), h4:not(.terminal-dot), h5:not(.terminal-dot), h6:not(.terminal-dot), p:not(.terminal-dot), span:not(.terminal-dot), div:not(.terminal-dot), li:not(.terminal-dot), label:not(.terminal-dot), a:not(.terminal-dot), button:not(.terminal-dot), input:not(.terminal-dot), textarea:not(.terminal-dot), select:not(.terminal-dot) {
   color: #000D25 !important;
 }
 
@@ -61,18 +61,18 @@ body *, main *, header *, footer *, section *, article *, aside *, nav * {
   color: #000D25 !important;
 }
 
-/* ALL BACKGROUND TYPES - FORCE DARK BLUE TEXT */
-.bg-white, .bg-white *,
-.bg-gray-100, .bg-gray-100 *,
-.bg-gray-50, .bg-gray-50 *,
-.bg-accent-gray-lightest, .bg-accent-gray-lightest *,
-.bg-twilio-gradient, .bg-twilio-gradient *,
-.bg-twilio-dark-gradient, .bg-twilio-dark-gradient *,
-.bg-black, .bg-black *,
-.bg-gray-900, .bg-gray-900 *,
-.bg-gray-800, .bg-gray-800 *,
-.bg-gray-700, .bg-gray-700 *,
-.bg-primary-navy, .bg-primary-navy * {
+/* ALL BACKGROUND TYPES - FORCE DARK BLUE TEXT (except terminal dots) */
+.bg-white:not(.terminal-dot), .bg-white:not(.terminal-dot) *,
+.bg-gray-100:not(.terminal-dot), .bg-gray-100:not(.terminal-dot) *,
+.bg-gray-50:not(.terminal-dot), .bg-gray-50:not(.terminal-dot) *,
+.bg-accent-gray-lightest:not(.terminal-dot), .bg-accent-gray-lightest:not(.terminal-dot) *,
+.bg-twilio-gradient:not(.terminal-dot), .bg-twilio-gradient:not(.terminal-dot) *,
+.bg-twilio-dark-gradient:not(.terminal-dot), .bg-twilio-dark-gradient:not(.terminal-dot) *,
+.bg-black:not(.terminal-dot), .bg-black:not(.terminal-dot) *,
+.bg-gray-900:not(.terminal-dot), .bg-gray-900:not(.terminal-dot) *,
+.bg-gray-800:not(.terminal-dot), .bg-gray-800:not(.terminal-dot) *,
+.bg-gray-700:not(.terminal-dot), .bg-gray-700:not(.terminal-dot) *,
+.bg-primary-navy:not(.terminal-dot), .bg-primary-navy:not(.terminal-dot) * {
   color: #000D25 !important;
 }
 
@@ -87,6 +87,16 @@ nav, nav *, button, button * {
 .prose, .prose *,
 .markdown-content, .markdown-content * {
   color: #000D25 !important;
+}
+
+/* TERMINAL BLOCKS - EXCEPTION TO MARKDOWN CONTENT RULE - MUST COME AFTER */
+.markdown-content .terminal-block pre code,
+.markdown-content .terminal-block pre code *,
+.markdown-content .terminal-content,
+.markdown-content .terminal-content *,
+.markdown-content .terminal-code,
+.markdown-content .terminal-code * {
+  color: #10b981 !important;
 }
 
 /* OVERRIDE ANY TAILWIND COLOR CLASSES */
@@ -137,6 +147,221 @@ input::placeholder, textarea::placeholder {
 [class*="bg-gray-900"] span,
 [class*="bg-gray-900"] div {
   color: white !important;
+}
+
+/* CODE BLOCKS AND MARKDOWN CONTENT - HIGHEST PRIORITY EXCEPTION TO DARK BLUE RULE */
+.markdown-content pre,
+.markdown-content pre *,
+.markdown-content pre code,
+.markdown-content pre code *,
+.markdown-content div[class*="bg-gray-900"],
+.markdown-content div[class*="bg-gray-900"] *,
+.markdown-content div[class*="bg-gray-800"],
+.markdown-content div[class*="bg-gray-800"] *,
+.markdown-content div[class*="bg-gray-700"],
+.markdown-content div[class*="bg-gray-700"] *,
+.markdown-content .text-green-400,
+.markdown-content .text-gray-300,
+.markdown-content .text-gray-400,
+.markdown-content [class*="text-green-"],
+.markdown-content [class*="text-gray-"] {
+  color: inherit !important;
+}
+
+/* Terminal window styling with maximum specificity - Force green text everywhere */
+.markdown-content .terminal-block,
+.markdown-content .terminal-block *,
+.markdown-content .terminal-block pre,
+.markdown-content .terminal-block pre *,
+.markdown-content .terminal-block pre code,
+.markdown-content .terminal-block pre code *,
+.markdown-content .terminal-content,
+.markdown-content .terminal-content *,
+.markdown-content .terminal-code,
+.markdown-content .terminal-code *,
+.terminal-block,
+.terminal-block *,
+.terminal-block pre,
+.terminal-block pre *,
+.terminal-block pre code,
+.terminal-block pre code *,
+.terminal-content,
+.terminal-content *,
+.terminal-code,
+.terminal-code * {
+  background-color: #111827 !important;
+  color: #10b981 !important;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  white-space: pre-wrap !important;
+}
+
+/* Remove top spacing from terminal blocks */
+.markdown-content .terminal-block,
+.terminal-block,
+div.terminal-block {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+/* MAXIMUM SPECIFICITY - TERMINAL GREEN TEXT OVERRIDE */
+div.terminal-block pre code,
+div.terminal-block pre code *,
+.markdown-content div.terminal-block pre code,
+.markdown-content div.terminal-block pre code *,
+.markdown-content .terminal-block pre code,
+.markdown-content .terminal-block pre code *,
+.prose .terminal-block pre code,
+.prose .terminal-block pre code *,
+html .markdown-content .terminal-block pre code,
+html .markdown-content .terminal-block pre code *,
+body .markdown-content .terminal-block pre code,
+body .markdown-content .terminal-block pre code * {
+  color: #10b981 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Additional selectors for any missed terminal elements */
+[class*="terminal-"] pre code,
+[class*="terminal-"] pre code *,
+.markdown-content [class*="terminal-"] pre code,
+.markdown-content [class*="terminal-"] pre code * {
+  color: #10b981 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* FINAL OVERRIDE - Target exact classes from the generated HTML */
+.markdown-content .terminal-block .terminal-content .terminal-code,
+.markdown-content .terminal-block .terminal-content .terminal-code *,
+.prose .terminal-block .terminal-content .terminal-code,
+.prose .terminal-block .terminal-content .terminal-code *,
+code.terminal-code,
+code.terminal-code *,
+.markdown-content code.terminal-code,
+.markdown-content code.terminal-code * {
+  color: #10b981 !important;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Terminal window structure colors */
+.markdown-content .terminal-block div.bg-gray-900 {
+  background-color: #111827 !important;
+}
+
+.markdown-content .terminal-block div.bg-gray-800 {
+  background-color: #374151 !important; /* Solid grey header */
+  background: #374151 !important; /* Force solid background */
+  background-image: none !important; /* Remove any gradient */
+}
+
+/* Force remove any gradients from terminal headers with maximum specificity */
+.markdown-content .terminal-block > div:first-child,
+.terminal-block > div:first-child,
+div.terminal-block > div:first-child {
+  background: #374151 !important;
+  background-color: #374151 !important;
+  background-image: none !important;
+}
+
+/* Traffic light dots - Mac style window controls - Enhanced specificity */
+.markdown-content .terminal-dot,
+.terminal-dot,
+div.terminal-dot,
+.markdown-content div.terminal-dot,
+.terminal-block .terminal-dot,
+.markdown-content .terminal-block .terminal-dot {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  display: inline-block !important;
+}
+
+/* Terminal header styling - Force solid grey, no gradients */
+.markdown-content .terminal-block div.bg-gray-800,
+.markdown-content .terminal-block div.bg-gray-800 *,
+.terminal-block div.bg-gray-800,
+.terminal-block div.bg-gray-800 *,
+div.terminal-block div.bg-gray-800,
+div.terminal-block div.bg-gray-800 * {
+  background: #374151 !important; /* Force solid grey header */
+  background-color: #374151 !important;
+  background-image: none !important; /* Remove any gradient */
+  color: #d1d5db !important;
+}
+
+/* MAC WINDOW CONTROL BUTTONS - Terminal Dots with proper colors */
+/* Red button (close) */
+.terminal-block .bg-red-500,
+.terminal-block div.bg-red-500,
+.markdown-content .terminal-block .bg-red-500,
+.markdown-content .terminal-block div.bg-red-500,
+div.terminal-block .bg-red-500,
+div.terminal-block div.bg-red-500 {
+  background-color: #ff5f57 !important; /* Mac red */
+  border: 1px solid #e04a3d !important;
+}
+
+/* Yellow button (minimize) */
+.terminal-block .bg-yellow-400,
+.terminal-block div.bg-yellow-400,
+.markdown-content .terminal-block .bg-yellow-400,
+.markdown-content .terminal-block div.bg-yellow-400,
+div.terminal-block .bg-yellow-400,
+div.terminal-block div.bg-yellow-400 {
+  background-color: #ffbd2e !important; /* Mac yellow */
+  border: 1px solid #dea123 !important;
+}
+
+/* Green button (maximize) */
+.terminal-block .bg-green-500,
+.terminal-block div.bg-green-500,
+.markdown-content .terminal-block .bg-green-500,
+.markdown-content .terminal-block div.bg-green-500,
+div.terminal-block .bg-green-500,
+div.terminal-block div.bg-green-500 {
+  background-color: #27ca3f !important; /* Mac green */
+  border: 1px solid #1aad2b !important;
+}
+
+.markdown-content div.bg-gray-800,
+.markdown-content div.bg-gray-800 *,
+.markdown-content .text-gray-300 {
+  color: #d1d5db !important;
+}
+
+.markdown-content div.bg-gray-700,
+.markdown-content div.bg-gray-700 *,
+.markdown-content .text-gray-400 {
+  color: #9ca3af !important;
+}
+
+/* Inline code styling with higher specificity */
+.markdown-content code:not(pre code),
+.markdown-content p code,
+.markdown-content li code {
+  background-color: #f3f4f6 !important;
+  color: #dc2626 !important;
+  padding: 0.125rem 0.25rem !important;
+  border-radius: 0.25rem !important;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-size: 0.875em !important;
+  border: 1px solid #e5e7eb !important;
 }
 
 /* PHONE SIMULATOR - Dark mode - ONLY EXCEPTION TO DARK BLUE RULE */

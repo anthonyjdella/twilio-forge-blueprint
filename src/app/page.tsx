@@ -104,11 +104,16 @@ export default function Home() {
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="flex justify-between items-center py-6">
                       <div className="flex items-center space-x-4">
-                          <img
-                              src="/logo-twilio-red (1).png"
-                              alt="Twilio Logo"
-                              className="h-8 w-auto"
-                          />
+                          <button 
+                              onClick={() => setCurrentStep('welcome')}
+                              className="cursor-pointer hover:opacity-80 transition-opacity bg-transparent border-none p-0"
+                          >
+                              <img
+                                  src="/logo-twilio-red (1).png"
+                                  alt="Twilio Logo"
+                                  className="h-8 w-auto"
+                              />
+                          </button>
                           <div className="border-l border-accent-gray-light h-8 mx-4"></div>
                           <div>
                               <h1
