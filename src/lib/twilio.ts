@@ -4,11 +4,11 @@ const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 const verifyServiceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
-if (!accountSid || !authToken || !verifyServiceSid) {
-  throw new Error('Missing required Twilio environment variables');
-}
+// Only initialize Twilio client if all environment variables are present
+export const twilioClient = (accountSid && authToken) ? twilio(accountSid, authToken) : null;
 
-export const twilioClient = twilio(accountSid, authToken);
+// Check if Twilio is configured
+export const isTwilioConfigured = !!(accountSid && authToken && verifyServiceSid);
 
 export interface VerificationResult {
   success: boolean;
@@ -18,6 +18,13 @@ export interface VerificationResult {
 
 export class TwilioAuthService {
   static async sendVerificationSMS(phoneNumber: string): Promise<VerificationResult> {
+    if (!isTwilioConfigured || !twilioClient) {
+      return {
+        success: false,
+        message: 'Twilio is not configured. Please add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID environment variables.'
+      };
+    }
+
     try {
       const verification = await twilioClient.verify.v2
         .services(verifyServiceSid!)
@@ -42,6 +49,13 @@ export class TwilioAuthService {
   }
 
   static async verifySMSCode(phoneNumber: string, code: string): Promise<VerificationResult> {
+    if (!isTwilioConfigured || !twilioClient) {
+      return {
+        success: false,
+        message: 'Twilio is not configured. Please add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID environment variables.'
+      };
+    }
+
     try {
       const verificationCheck = await twilioClient.verify.v2
         .services(verifyServiceSid!)
