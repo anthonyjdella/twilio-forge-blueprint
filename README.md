@@ -241,6 +241,7 @@ npm run build   # Production build test
 - **[COMPONENT_DOCUMENTATION.md](./COMPONENT_DOCUMENTATION.md)** - Detailed component reference
 - **[GITHUB_CONTENT.md](./GITHUB_CONTENT.md)** - GitHub content integration guide
 - **[DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)** - Step-by-step Vercel deployment guide
+- **[TEMPLATE_GUIDE.md](./TEMPLATE_GUIDE.md)** - 🆕 Complete guide for creating custom workshops
 
 ### Quick Reference
 - **Architecture**: See DEVELOPER_GUIDE.md for system overview

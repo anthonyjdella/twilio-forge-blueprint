@@ -436,7 +436,7 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
                 {
                   title: tripStartTitle,
                   description: tripStartDescription,
-                  imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-start.jpg',
+                  imageUrl: '/Map location.png',
                   actions: [
                     { label: 'Remind me 5 mins before', action: 'scene_1_reminder_bus' }
                   ]
@@ -444,7 +444,7 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
                 {
                   title: tripEndTitle,
                   description: tripEndDescription,
-                  imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-end.jpg',
+                  imageUrl: '/Map location.png',
                   actions: [
                     { label: 'Email me journey plan', action: 'scene_1_email_journey' }
                   ]

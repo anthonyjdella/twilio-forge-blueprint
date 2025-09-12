@@ -18,11 +18,8 @@ export default function Home() {
   const { progress, setCurrentStep, markStepCompleted } = useProgressStore();
   const { user, isAuthenticated, logout } = useAuthStore();
   
-  // Memoize the GitHub config to prevent re-renders
-  const githubConfig = useMemo(() => ({
-    ...GITHUB_CONFIG,
-    fallbackContent: [] // No fallback content - GitHub only
-  }), []);
+  // GitHub config
+  const githubConfig = GITHUB_CONFIG;
   
   // GitHub content with fallback to static content
   const { 

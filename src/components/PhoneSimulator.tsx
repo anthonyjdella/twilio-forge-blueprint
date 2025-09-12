@@ -91,6 +91,35 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
 
     setAllMessages(prev => [...prev, newMessage]);
     onUserMessage?.(reply);
+
+    // Handle specific quick reply responses
+    if (reply === 'Yes, remind me') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '✅ Perfect! I\'ll send you a reminder 5 minutes before your bus arrives at Main St. Bus Stop.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'No thanks') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: 'No problem! Your trip details are saved. Have a great journey! 🚌',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    }
   };
 
   const formatTime = (date: Date) => {
@@ -593,12 +622,23 @@ function CarouselStack({ cards, onQuickReply, isDarkMode }: CarouselStackProps) 
                 isDarkMode ? 'border-gray-600 bg-gray-700' : 'border-gray-200 bg-white'
               }`}>
                 {card.imageUrl && (
-                  <div className={`w-full h-24 rounded mb-3 flex items-center justify-center ${
-                    isDarkMode ? 'bg-gray-600' : 'bg-gray-200'
-                  }`}>
-                    <span className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      🖼️ Image
-                    </span>
+                  <div className="w-full h-24 rounded mb-3 overflow-hidden">
+                    <img 
+                      src={card.imageUrl} 
+                      alt={card.title}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        const parent = target.parentElement;
+                        if (parent) {
+                          parent.className = `w-full h-24 rounded mb-3 flex items-center justify-center ${
+                            isDarkMode ? 'bg-gray-600' : 'bg-gray-200'
+                          }`;
+                          parent.innerHTML = `<span class="text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}">🖼️ Image</span>`;
+                        }
+                      }}
+                    />
                   </div>
                 )}
                 <h4 className="font-semibold text-sm mb-2">{card.title}</h4>

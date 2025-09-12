@@ -434,7 +434,7 @@ export class GitHubContentService {
               {
                 title: 'Trip start',
                 description: 'Your trip starts from Union Square.',
-                imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-start.jpg',
+                imageUrl: '/Map location.png',
                 actions: [
                   { label: 'Remind me 5 mins before', action: 'scene_1_reminder_bus' }
                 ]
@@ -442,7 +442,7 @@ export class GitHubContentService {
               {
                 title: 'Trip end',
                 description: 'Your trip ends at Downtown Station.',
-                imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/trip-end.jpg',
+                imageUrl: '/Map location.png',
                 actions: [
                   { label: 'Email me journey plan', action: 'scene_1_email_journey' }
                 ]
@@ -603,7 +603,7 @@ export class GitHubContentService {
                 {
                   title: 'Trip Planning',
                   description: 'Smart route recommendations and scheduling',
-                  imageUrl: 'https://forge-assets-5378.twil.io/trip-planning.jpg',
+                  imageUrl: '/Calendar.png',
                   actions: [
                     { label: 'Plan Route', action: 'plan_route' },
                     { label: 'Set Reminder', action: 'set_reminder' }
@@ -612,7 +612,7 @@ export class GitHubContentService {
                 {
                   title: 'Live Updates',
                   description: 'Real-time delays and arrival notifications',
-                  imageUrl: 'https://forge-assets-5378.twil.io/live-updates.jpg',
+                  imageUrl: '/Holding phone.png',
                   actions: [
                     { label: 'Track Bus', action: 'track_bus' },
                     { label: 'Get Updates', action: 'get_updates' }
@@ -621,7 +621,7 @@ export class GitHubContentService {
                 {
                   title: 'Boarding Pass',
                   description: 'Digital tickets and boarding information',
-                  imageUrl: 'https://forge-assets-5378.twil.io/boarding-pass.jpg',
+                  imageUrl: '/Tetris.png',
                   actions: [
                     { label: 'Show Ticket', action: 'show_ticket' },
                     { label: 'Transfer Info', action: 'transfer_info' }
