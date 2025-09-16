@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import matter from 'gray-matter';
 import { WorkshopStep, PhoneMessage } from '@/types';
+import { getTemplateCodeByStepId } from '@/config/templateCodes';
 
 interface GitHubContentConfig {
   owner: string;
@@ -282,7 +283,10 @@ export class GitHubContentService {
     }
 
     // Extract resources/links
-    const resources = this.extractLinks(sectionContent);
+    const resources = this.extractLinks(sectionContent).map(link => ({
+      ...link,
+      type: 'external' as const
+    }));
 
     // Generate phone preview based on content
     const phonePreview = this.generatePhonePreview(title, description);
@@ -411,6 +415,9 @@ export class GitHubContentService {
     console.log(`🎯 Title lower: "${titleLower}"`);
     console.log(`🎯 Contains 'content template': ${titleLower.includes('content template')}`);
     console.log(`🎯 Contains 'build step 3': ${titleLower.includes('build step 3')}`);
+    console.log(`🎯 Contains 'build step 4': ${titleLower.includes('build step 4')}`);
+    console.log(`🎯 Contains 'webhook': ${titleLower.includes('webhook')}`);
+    console.log(`🎯 Contains 'step 4': ${titleLower.includes('step 4')}`);
     console.log(`🎯 Contains 'overview': ${titleLower.includes('overview')}`);
     
     // Custom phone preview messages based on content type
@@ -553,29 +560,34 @@ export class GitHubContentService {
     if (titleLower.includes('build step')) {
       const stepNumber = title.match(/(\d+)/)?.[1] || '';
       
-      // Special handling for Build Step 2 - show RCS business contact view
-      if (stepNumber === '2' && titleLower.includes('rcs sender')) {
+      // Special handling for Build Step 1 - show RCS business contact view for RCS sender setup
+      if (stepNumber === '1' && (titleLower.includes('rcs sender') || titleLower.includes('messaging service'))) {
         return [
           {
             id: '1',
             type: 'text',
-            content: 'Show me the RCS sender setup',
+            content: 'What does RCS business messaging look like?',
             timestamp: new Date(),
             sender: 'user'
           },
           {
             id: '2',
             type: 'business_contact',
-            content: 'TwiliTransit RCS Business Profile',
+            content: 'This is your first RCS message! 🎉 Tap to view the business profile and see how RCS branding works.',
             timestamp: new Date(),
             sender: 'bot',
             metadata: {
               businessInfo: {
                 name: 'TwiliTransit',
-                description: 'The best fictional, personalised mass-transit service in town.',
+                description: 'Your trusted transit companion for seamless city navigation. Get real-time updates, route planning, and smart transit solutions.',
                 logo: 'https://forge-assets-5378.twil.io/twilitransit/logo-224x224.png',
                 banner: 'https://forge-assets-5378.twil.io/twilitransit/banner-1440x448.jpg',
-                verified: true
+                verified: true,
+                phone: '+1 (415) 555-1234',
+                website: 'https://twilitransit.com',
+                address: 'San Francisco, CA',
+                businessId: 'twilitransit_rcs_001',
+                capabilities: ['Rich messaging', 'Verified business', 'Read receipts', 'Delivery confirmations']
               }
             }
           }
@@ -588,12 +600,19 @@ export class GitHubContentService {
           {
             id: '1',
             type: 'text',
-            content: 'Create transit content templates',
+            content: 'Ready to learn about content templates!',
             timestamp: new Date(),
             sender: 'user'
           },
           {
             id: '2',
+            type: 'text',
+            content: '📋 Press the "Load Code Template" button in the editor above, then hit "Run Code". You\'ll see the template creation in the logs and examples here in the virtual phone!',
+            timestamp: new Date(),
+            sender: 'bot'
+          },
+          {
+            id: '3',
             type: 'carousel',
             content: 'Here are your TwiliTransit content templates! 🚌✨',
             timestamp: new Date(),
@@ -633,6 +652,115 @@ export class GitHubContentService {
         ];
       }
       
+      // Step 3.1: Trip Planning Template
+      if (titleLower.includes('step 3.1') || titleLower.includes('step 31') || titleLower.includes('trip planning template') || titleLower.includes('build step 3-1')) {
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Ready to create trip planning template!',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'text',
+            content: '📋 Press the "Load Code Template" button in the editor above, then hit "Run Code". You\'ll see the template creation in the logs and the result here in the virtual phone!',
+            timestamp: new Date(),
+            sender: 'bot'
+          }
+        ];
+      }
+      
+      // Step 3.2: Bus Boarding Template  
+      if (titleLower.includes('step 3.2') || titleLower.includes('step 32') || titleLower.includes('bus boarding template') || titleLower.includes('build step 3-2')) {
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Ready to create bus boarding template!',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'text',
+            content: '🚌 Press the "Load Code Template" button in the editor above, then hit "Run Code". You\'ll see the template creation in the logs and the result here in the virtual phone!',
+            timestamp: new Date(),
+            sender: 'bot'
+          }
+        ];
+      }
+      
+      // Fix any page with incomplete "Congratulations" message
+      if (description?.includes('Congratulations! You\'ve built a comprehensive omnichannel messaging experience that demonstrates:') || 
+          description?.includes('comprehensive omnichannel messaging experience that demonstrates:') ||
+          titleLower.includes('wrap') ||
+          description?.includes('Congratulations')) {
+        console.log('🎯 INCOMPLETE MESSAGE DETECTED! Fixing virtual phone. Title:', title);
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Workshop complete! 🎉',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'text',
+            content: '🎉 Congratulations! You\'ve built a comprehensive omnichannel messaging experience that demonstrates:\n\n✅ Rich content templates with carousels and quick replies\n✅ Dynamic webhook handlers for conversational flows\n✅ Multi-step user journeys with state management\n✅ Interactive RCS messaging capabilities\n\nYou\'re now ready to build production-ready messaging experiences with Twilio!',
+            timestamp: new Date(),
+            sender: 'bot'
+          }
+        ];
+      }
+      
+      // Extension Ideas & Discussion Points - Try multiple patterns
+      if (titleLower.includes('extension') || titleLower.includes('discussion') || titleLower.includes('ideas') || title.includes('Extension') || title.includes('Discussion')) {
+        console.log('🎯 EXTENSION IDEAS CONDITION MATCHED! Title:', title);
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'What could we build next?',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'rcs',
+            content: '🚀 Great question! You could extend TwiliTransit with features like real-time GPS tracking, payment integration, multi-language support, or AI-powered route optimization!',
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              quickReplies: ['GPS Tracking', 'Payments', 'Multi-language', 'AI Routes', 'API Integrations']
+            }
+          }
+        ];
+      }
+      
+      // Step 4: Webhook Handler - Check BEFORE default case
+      if (title === 'Build Step 4: Build the Webhook Handler' || titleLower.includes('webhook') || titleLower.includes('step 4') || titleLower.includes('build step 4') || titleLower.includes('build the webhook')) {
+        console.log('🎯 STEP 4 WEBHOOK CONDITION MATCHED! Title:', title);
+        return [
+          {
+            id: '1',
+            type: 'text',
+            content: 'Ready to test webhooks!',
+            timestamp: new Date(),
+            sender: 'user'
+          },
+          {
+            id: '2',
+            type: 'text',  
+            content: '🚀 First, run the webhook handler code in the editor above. Then type any message here to see how incoming messages are processed!',
+            timestamp: new Date(),
+            sender: 'bot'
+          }
+        ];
+      }
+      
       return [
         {
           id: '1',
@@ -643,13 +771,10 @@ export class GitHubContentService {
         },
         {
           id: '2',
-          type: 'rcs',
-          content: `Let's implement ${title}! Copy the code examples and test them in the editor. 💻`,
+          type: 'text',
+          content: `Ready to code! 🚀 Click "Load Template Code" in the editor above, then hit "Run Code" to execute. You'll see the results appear right here in this virtual phone!`,
           timestamp: new Date(),
-          sender: 'bot',
-          metadata: {
-            quickReplies: ['Copy code', 'Run test', 'Need help']
-          }
+          sender: 'bot'
         }
       ];
     }
@@ -686,7 +811,47 @@ export class GitHubContentService {
         }
       ];
     }
-    
+
+    // Special handling for "What you'll learn" section
+    if (titleLower.includes('what you\'ll learn') || titleLower.includes('what youll learn')) {
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: 'What will I learn?',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'text',
+          content: 'Great question! 📚 This workshop will teach you to build rich messaging experiences with Twilio RCS, content templates, and interactive conversations!',
+          timestamp: new Date(),
+          sender: 'bot'
+        }
+      ];
+    }
+
+    // Special handling for "The journey we'll build" section
+    if (titleLower.includes('journey we\'ll build') || titleLower.includes('journey well build') || titleLower.includes('journey we will build')) {
+      return [
+        {
+          id: '1',
+          type: 'text',
+          content: 'What will we build?',
+          timestamp: new Date(),
+          sender: 'user'
+        },
+        {
+          id: '2',
+          type: 'text',
+          content: '🚌🚢🚊 We\'ll build TwiliTransit! In fictional Owl Harbour, Alex travels from TwiliTown to Signal City Market using an integrated multi-modal transit system. Our app guides Alex through Bus → Ferry → Metro with rich, contextual messaging at each step.',
+          timestamp: new Date(),
+          sender: 'bot'
+        }
+      ];
+    }
+
     // Default phone preview for other content
     return [
       {
@@ -698,13 +863,10 @@ export class GitHubContentService {
       },
       {
         id: '2',
-        type: 'rcs',
+        type: 'text',
         content: description || `Let's work on ${title.toLowerCase()}`,
         timestamp: new Date(),
-        sender: 'bot',
-        metadata: {
-          quickReplies: ['Continue', 'More info', 'Skip']
-        }
+        sender: 'bot'
       }
     ];
   }
@@ -727,50 +889,106 @@ export class GitHubContentService {
   
   private static parseDynamicSections(content: string, frontmatter: any): WorkshopStep[] {
     console.log('🔄 Parsing dynamic sections from GitHub content');
-    
-    // Find all ## sections in order
-    const sectionRegex = /^## (.+)$/gm;
-    const sections: Array<{ title: string; index: number }> = [];
+
+    // Find all headings (## and ###) to understand the full structure
+    const allHeadings: Array<{ level: number; title: string; index: number }> = [];
+
+    // Find ## headings
+    const h2Regex = /^## (.+)$/gm;
     let match;
-    
-    while ((match = sectionRegex.exec(content)) !== null) {
-      sections.push({
+    while ((match = h2Regex.exec(content)) !== null) {
+      allHeadings.push({
+        level: 2,
         title: match[1].trim(),
         index: match.index
       });
     }
-    
-    console.log('🔄 Found sections:', sections.map(s => s.title));
-    
+
+    // Find ### headings
+    const h3Regex = /^### (.+)$/gm;
+    while ((match = h3Regex.exec(content)) !== null) {
+      allHeadings.push({
+        level: 3,
+        title: match[1].trim(),
+        index: match.index
+      });
+    }
+
+    // Sort by index to maintain document order
+    allHeadings.sort((a, b) => a.index - b.index);
+
+    console.log('🔄 Found headings:', allHeadings.map(h => `${'#'.repeat(h.level)} ${h.title}`));
+
     const workshopSteps: WorkshopStep[] = [];
-    
-    // Process each section
-    for (let i = 0; i < sections.length; i++) {
-      const section = sections[i];
-      const nextSection = sections[i + 1];
-      
-      // Extract content from current section to next section (or end of document)
-      const startIndex = section.index;
-      const endIndex = nextSection ? nextSection.index : content.length;
+
+    // Process headings to create logical sections
+    for (let i = 0; i < allHeadings.length; i++) {
+      const heading = allHeadings[i];
+      const nextHeading = allHeadings[i + 1];
+
+      // Extract content from current heading to next heading (or end of document)
+      const startIndex = heading.index;
+      const endIndex = nextHeading ? nextHeading.index : content.length;
       const fullSectionContent = content.substring(startIndex, endIndex);
-      
-      // Remove the section heading from content (everything after the first line)
+
+      // Remove the heading from content (everything after the first line)
       const sectionLines = fullSectionContent.split('\n');
       const sectionContent = sectionLines.slice(1).join('\n').trim();
-      
-      // Special handling for Build section - split into numbered subsections
-      if (section.title === 'Build') {
-        const buildSteps = this.parseBuildSubsections(sectionContent);
-        workshopSteps.push(...buildSteps);
-        console.log(`🔄 Split Build section into ${buildSteps.length} subsections`);
-      } else {
-        // Create workshop step from this section normally
-        const step = this.createStepFromSection(section.title, sectionContent, workshopSteps.length);
+
+      // Determine if this should be a workshop step
+      let shouldCreateStep = true;
+
+      // For level 2 headings, check if they have level 3 subsections
+      if (heading.level === 2) {
+        // Check if the next heading is a level 3 under this level 2
+        const hasSubsections = nextHeading && nextHeading.level === 3;
+
+        if (hasSubsections) {
+          // For sections with subsections, check if they need special handling
+          if (heading.title === 'Build') {
+            // For Build section, we need to get the entire content including all subsections
+            // Find the next level 2 heading to get the full Build section content
+            let buildEndIndex = content.length;
+            for (let j = i + 1; j < allHeadings.length; j++) {
+              if (allHeadings[j].level === 2) {
+                buildEndIndex = allHeadings[j].index;
+                break;
+              }
+            }
+
+            // Extract the full Build section content (from ## Build to next ## section)
+            const fullBuildContent = content.substring(heading.index, buildEndIndex);
+            const buildLines = fullBuildContent.split('\n');
+            const buildSectionContent = buildLines.slice(1).join('\n').trim();
+
+            // Handle Build section with numbered subsections
+            const buildSteps = this.parseBuildSubsections(buildSectionContent);
+            workshopSteps.push(...buildSteps);
+            console.log(`🔄 Split Build section into ${buildSteps.length} subsections`);
+
+            // Skip to after all the build subsections
+            let skipCount = 0;
+            for (let j = i + 1; j < allHeadings.length && allHeadings[j].level === 3; j++) {
+              skipCount++;
+            }
+            i += skipCount;
+            shouldCreateStep = false;
+          } else {
+            // For other sections with subsections (like Workshop overview),
+            // don't create a step for the parent, let the subsections become steps
+            shouldCreateStep = false;
+          }
+        }
+      }
+
+      if (shouldCreateStep) {
+        // Create workshop step from this heading
+        const step = this.createStepFromSection(heading.title, sectionContent, workshopSteps.length);
         workshopSteps.push(step);
         console.log(`🔄 Created step ${workshopSteps.length}: "${step.title}" (${sectionContent.length} chars)`);
       }
     }
-    
+
     console.log('🔄 Dynamic parsing complete:', workshopSteps.length, 'steps created');
     return workshopSteps;
   }
@@ -779,102 +997,51 @@ export class GitHubContentService {
     // Generate a clean ID from the title
     const id = this.generateSlug(title);
     
-    // Special handling for Workshop Overview - use generic description
-    let description: string;
-    let finalContent: string;
-    
-    if (title === 'Workshop Overview') {
-      // Use generic description for Workshop Overview, keep all content
-      description = 'Get an overview of the workshop objectives and what you\'ll build';
-      finalContent = sectionContent; // Keep full content including intro paragraph
-    } else {
-      // For other sections, extract description and remove duplication as before
-      const rawDescription = this.extractRawDescription(sectionContent, title);
-      finalContent = this.removeDescriptionFromContent(sectionContent, rawDescription);
-      description = this.processDescriptionMarkdown(rawDescription);
-    }
+    // Extract description and process content consistently for all sections
+    const rawDescription = this.extractRawDescription(sectionContent, title);
+    const finalContent = this.removeDescriptionFromContent(sectionContent, rawDescription);
+    const description = this.processDescriptionMarkdown(rawDescription);
     
     // Extract code snippets
     const codeBlocks = this.extractCodeBlocks(sectionContent);
-    let mainCodeSnippet = codeBlocks.find(block => 
+    let mainCodeSnippet = codeBlocks.find(block =>
       ['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx'].includes(block.language?.toLowerCase() || '')
-    ) || codeBlocks.find(block => 
+    ) || codeBlocks.find(block =>
       ['bash', 'shell', 'sh'].includes(block.language?.toLowerCase() || '')
     ) || codeBlocks[0]; // fallback to first code block
-    
-    // Special pre-filled code for Content Templates
-    if (title.toLowerCase().includes('content template') || title.toLowerCase().includes('content templates')) {
-      mainCodeSnippet = {
-        language: 'javascript',
-        code: `// TwiliTransit Content Template Builder API
-const client = require('twilio')(accountSid, authToken);
 
-async function createTwiliTransitTemplate() {
-  // Create content template with carousel structure
-  const contentTemplate = await client.content.v1.contents.create({
-    friendlyName: 'TwiliTransit Trip Planner',
-    language: 'en',
-    variables: {
-      1: 'User name',
-      2: 'Destination',
-      3: 'Start image',
-      4: 'Start location', 
-      5: 'End image',
-      6: 'End location'
-    },
-    types: {
-      'twilio/list-picker': {
-        body: {
-          text: 'Hi {{1}}! Welcome to TwiliTransit! 🚎\\n\\nLet\\'s get you to {{2}}.'
-        },
-        items: [
-          {
-            id: 'trip_start',
-            item: {
-              title: 'Trip start',
-              description: 'Your trip starts from {{4}}.',
-              media: {
-                url: 'https://forge-assets-5378.twil.io/twilitransit/{{3}}'
-              }
-            }
-          },
-          {
-            id: 'trip_end', 
-            item: {
-              title: 'Trip end',
-              description: 'Your trip ends at {{6}}.',
-              media: {
-                url: 'https://forge-assets-5378.twil.io/twilitransit/{{5}}'
-              }
-            }
-          }
-        ]
+    // Check for template code from configuration first
+    const templateConfig = getTemplateCodeByStepId(id);
+    if (templateConfig) {
+      // Skip Build Step 1 RCS setup since it requires manual console configuration
+      if (id !== 'build-step-1-set-up-rcs-sender-and-messaging-service') {
+        mainCodeSnippet = {
+          language: templateConfig.language,
+          code: templateConfig.code
+        };
       }
     }
-  });
+    // Fallback: Ensure all build steps have code editors, even if no template or code block is found
+    else if (title.toLowerCase().includes('build step') || title.toLowerCase().includes('scene')) {
+      // Skip Build Step 1 RCS setup since it requires manual console configuration
+      if (id !== 'build-step-1-set-up-rcs-sender-and-messaging-service') {
+        // Provide a default code snippet for build steps without explicit code
+        mainCodeSnippet = {
+          language: 'javascript',
+          code: `// ${title}
+// Add your code here and click "Run Code" to test it
 
-  // Send message with content template
-  const message = await client.messages.create({
-    from: 'whatsapp:+14155238886',
-    to: 'whatsapp:+15551234567',
-    contentSid: contentTemplate.sid,
-    contentVariables: JSON.stringify({
-      1: 'John',
-      2: 'Downtown Station',
-      3: 'trip-start.jpg',
-      4: 'Union Square',
-      5: 'trip-end.jpg', 
-      6: 'Downtown Station'
-    })
-  });
+console.log('Starting ${title}...');
 
-  console.log('TwiliTransit template sent:', message.sid);
-  return message;
-}
+// Example: Basic Twilio setup
+const accountSid = process.env.TWILIO_ACCOUNT_SID;
+const authToken = process.env.TWILIO_AUTH_TOKEN;
+const client = require('twilio')(accountSid, authToken);
 
-// Execute the function
-createTwiliTransitTemplate();`
-      };
+// Add your implementation here
+console.log('Implementation complete!');`
+        };
+      }
     }
     
     // Extract prerequisites if this is a prerequisites section

@@ -342,9 +342,44 @@ export async function executeCode(code: string): Promise<CodeExecutionResult> {
 // Simulate specific workshop scenarios
 export async function executeWorkshopCode(stepId: string, code: string): Promise<CodeExecutionResult> {
   const baseResult = await executeCode(code);
-  
+
+  // Debug: Log the step ID to help with matching
+  // console.log('🔍 ExecuteWorkshopCode called with stepId:', stepId);
+
   // Add step-specific enhancements
   switch (stepId) {
+    case 'build-step-1-set-up-rcs-sender-and-messaging-service':
+      if (baseResult.success && (code.includes('setupRCS') || code.includes('sendWelcomeRCSMessage'))) {
+        // Create branded RCS business contact message
+        const businessMessage: PhoneMessage = {
+          id: `rcs-business-${Date.now()}`,
+          type: 'business_contact',
+          content: 'This is your first RCS message! 🎉 Tap to view the business profile and see how RCS branding works.',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            businessInfo: {
+              name: 'TwiliTransit',
+              description: 'Your trusted transit companion for seamless city navigation. Get real-time updates, route planning, and smart transit solutions.',
+              verified: true,
+              logo: '/twilitransit-logo.png', // Business logo
+              banner: '/city-transit-banner.jpg', // Banner image
+              phone: '+1 (415) 555-1234',
+              website: 'https://twilitransit.com',
+              address: 'San Francisco, CA',
+              businessId: 'twilitransit_rcs_001',
+              capabilities: ['Rich messaging', 'Verified business', 'Read receipts', 'Delivery confirmations']
+            }
+          }
+        };
+
+        return {
+          ...baseResult,
+          phoneMessages: [businessMessage]
+        };
+      }
+      break;
+
     case 'build-step-3-content-templates-overview':
       if (baseResult.success && (code.includes('createTwiliTransitTemplate') || code.includes('content.v1.contents.create'))) {
         // Extract dynamic content from the actual code
@@ -456,6 +491,310 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
       }
       break;
       
+    case 'build-step-2-scene-1':
+    case 'build-step-2-scene-1-trip-planning':
+    case 'build-step-2-scene-1-trip-planning-template':
+    case 'build-step-21-trip-planning-template':
+      if (baseResult.success && (code.includes('createTripPlanningCarouselTemplate') || code.includes('twilio/carousel'))) {
+        // Extract dynamic content from the actual code
+        let carouselBodyText = 'Hi Alex! Welcome to TwiliTransit! 🚎\n\nLet\'s get you to Downtown Station.';
+
+        // Parse the body text from the carousel template
+        const bodyTextMatch = code.match(/text:\s*['"`]([^'"`]+)['"`]/);
+        if (bodyTextMatch) {
+          let dynamicText = bodyTextMatch[1];
+
+          // Extract contentVariables from the test message code
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const variables: Record<string, string> = {};
+
+            // Parse key-value pairs from contentVariables
+            const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              variables[match[1]] = match[2];
+            }
+
+            // Replace template placeholders
+            Object.keys(variables).forEach(key => {
+              dynamicText = dynamicText.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), variables[key]);
+            });
+
+            carouselBodyText = dynamicText.replace(/\\n/g, '\n');
+          }
+        }
+
+        // Extract card titles and subtitles from carousel cards
+        const cards = [];
+
+        // Apply variables to subtitles
+        const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+        let card1Subtitle = 'Your trip starts from Union Square.';
+        let card2Subtitle = 'Your trip ends at Downtown Station.';
+
+        if (variablesMatch) {
+          const varsContent = variablesMatch[1];
+          const variables: Record<string, string> = {};
+          const varMatches = varsContent.matchAll(/['"`](\d+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+          for (const match of varMatches) {
+            variables[match[1]] = match[2];
+          }
+
+          if (variables['4']) card1Subtitle = `Your trip starts from ${variables['4']}.`;
+          if (variables['6']) card2Subtitle = `Your trip ends at ${variables['6']}.`;
+        }
+
+        cards.push({
+          title: 'Board a bus',
+          description: card1Subtitle,
+          imageUrl: '/Map location.png',
+          actions: [{ label: 'Remind me', action: 'btn_1_2_reminder_bus' }]
+        });
+
+        cards.push({
+          title: 'Trip end',
+          description: card2Subtitle,
+          imageUrl: '/Map location.png',
+          actions: [{ label: 'Email journey plan', action: 'btn_1_2_email_journey' }]
+        });
+
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🎠 Carousel Template Created Successfully!\n✅ Scene 1 trip planning template registered\n✅ Carousel message sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'carousel',
+            content: carouselBodyText,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              cards: cards
+            }
+          }]
+        };
+      }
+      break;
+
+    case 'build-step-3-scene-2-bus-boarding':
+    case 'build-step-3-scene-2-bus-boarding-template':
+    case 'build-step-32-bus-boarding-template':
+    case 'build-step-3-2-bus-boarding-template':
+      if (baseResult.success && (code.includes('createBusReminderTemplate') || code.includes('twilio/card'))) {
+
+        // Extract dynamic content from the actual code
+        let cardTitle = '🚌 Bus alert for Alex';
+        let cardBody = 'Your bus (#12A) is arriving in 5 minutes at bus bay 2.';
+        let cardSubtitle = 'Let us know once you arrive.';
+        let actions = [
+          { label: 'Yes, I\'m here', action: 'btn_2_1_yes' },
+          { label: 'No, I changed my plans', action: 'btn_2_1_no' }
+        ];
+
+        // Parse the card title from code
+        const titleMatch = code.match(/title:\s*['"`]([^'"`]+)['"`]/);
+        if (titleMatch) {
+          let dynamicTitle = titleMatch[1];
+
+          // Extract and apply variables from contentVariables
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const variables: Record<string, string> = {};
+            const varMatches = varsContent.matchAll(/['"`](\w+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              variables[match[1]] = match[2];
+            }
+
+            // Replace template placeholders
+            Object.keys(variables).forEach(key => {
+              dynamicTitle = dynamicTitle.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), variables[key]);
+            });
+
+            cardTitle = dynamicTitle;
+          }
+        }
+
+        // Parse the card body from code
+        const bodyMatch = code.match(/body:\s*['"`]([^'"`]+)['"`]/);
+        if (bodyMatch) {
+          let dynamicBody = bodyMatch[1];
+
+          // Extract and apply variables from contentVariables
+          const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+          if (variablesMatch) {
+            const varsContent = variablesMatch[1];
+            const variables: Record<string, string> = {};
+            const varMatches = varsContent.matchAll(/['"`](\w+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+            for (const match of varMatches) {
+              variables[match[1]] = match[2];
+            }
+
+            // Replace template placeholders
+            Object.keys(variables).forEach(key => {
+              dynamicBody = dynamicBody.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), variables[key]);
+            });
+
+            cardBody = dynamicBody;
+          }
+        }
+
+        // Parse the subtitle from code
+        const subtitleMatch = code.match(/subtitle:\s*['"`]([^'"`]+)['"`]/);
+        if (subtitleMatch) {
+          cardSubtitle = subtitleMatch[1];
+        }
+
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🚌 Bus Boarding Template Created Successfully!\n✅ Scene 2 bus reminder template registered\n✅ Bus boarding notification sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'rcs',
+            content: `${cardTitle.replace(/\\n/g, '\n')}\n\n${cardBody.replace(/\\n/g, '\n')}\n\n${cardSubtitle.replace(/\\n/g, '\n')}`,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              quickReplies: actions.map(action => action.label)
+            }
+          }]
+        };
+      }
+      break;
+
+    case 'build-step-4-scene-3-ferry-transfer':
+      if (baseResult.success && (code.includes('createFerryTransferTemplate') || code.includes('twilio/card'))) {
+        // Use default values but extract from contentVariables for dynamic content
+        let cardTitle = '⛴️ Ferry transfer for Alex';
+        let cardBody = 'You\'re almost at the ferry terminal. Transfer window is 12 minutes.';
+        let cardSubtitle = 'Scan the QR code at the Ferry entrance gate.';
+        let actions = [
+          {
+            label: 'Directions to Ferry',
+            action: 'btn_3_1_view_directions',
+            url: 'https://maps.app.goo.gl/PJr3ydjoB8vSErCR7'
+          }
+        ];
+
+        // Extract contentVariables to get the actual values
+        const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+        if (variablesMatch) {
+          const varsContent = variablesMatch[1];
+          const variables: Record<string, string> = {};
+          const varMatches = varsContent.matchAll(/['"`](\w+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+          for (const match of varMatches) {
+            variables[match[1]] = match[2];
+          }
+
+          // Apply variables to create the final content
+          if (variables.name) {
+            cardTitle = `⛴️ Ferry transfer for ${variables.name}`;
+          }
+          if (variables.transfer_window_min) {
+            cardBody = `You're almost at the ferry terminal. Transfer window is ${variables.transfer_window_min} minutes.`;
+          }
+        }
+
+        const ferryCard = {
+          title: cardTitle,
+          description: `${cardBody}\n\n${cardSubtitle}`,
+          imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/qrcode.jpg',
+          actions: actions
+        };
+
+        // console.log('🔍 Ferry card data:', JSON.stringify(ferryCard, null, 2));
+
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n⛴️ Ferry Transfer Template Created Successfully!\n✅ Scene 3 ferry transfer template registered\n✅ Ferry transfer notification sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'carousel',
+            content: cardTitle,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              cards: [ferryCard]
+            }
+          }]
+        };
+      }
+      break;
+
+    case 'build-step-5-scene-4-metro-transfer':
+      if (baseResult.success && (code.includes('createMetroTransferTemplate') || code.includes('twilio/carousel'))) {
+        // Extract dynamic content from contentVariables
+        let carouselBody = 'Your train will be arrive on Platform #2';
+        let metroCard = {
+          title: '🚇 Metro transfer towards Signal City Market',
+          description: 'You\'re arriving at Riverside Station. The connecting train will leave from Platform #2 in 6 minutes.',
+          imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/loc-riverside-station.jpg',
+          actions: [{ label: 'View route map', action: 'btn_4_1_route_map', url: 'https://forge-assets-5378.twil.io/twilitransit/routemap.jpg' }]
+        };
+        let bikeCard = {
+          title: '🚴🏽 Rent a bike at Signal City Market',
+          description: 'Explore Signal City Market on two wheels using TwiliTransit Bikeshare.',
+          imageUrl: 'https://forge-assets-5378.twil.io/twilitransit/loc-signal-city-market.jpg',
+          actions: [{ label: 'Book your bike', action: 'btn_4_1_rent_bike', url: 'https://en.wikipedia.org/wiki/Bicycle-sharing_system' }]
+        };
+
+        // Extract contentVariables to get the actual values
+        const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+        if (variablesMatch) {
+          const varsContent = variablesMatch[1];
+          const variables: Record<string, string> = {};
+          const varMatches = varsContent.matchAll(/['"`](\w+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+          for (const match of varMatches) {
+            variables[match[1]] = match[2];
+          }
+
+          // Apply variables to create the final content
+          if (variables.platform) {
+            carouselBody = `Your train will be arrive on Platform #${variables.platform}`;
+          }
+          if (variables.dest && variables.loc_name && variables.platform && variables.transfer_window_min) {
+            metroCard.title = `🚇 Metro transfer towards ${variables.dest}`;
+            metroCard.description = `You're arriving at ${variables.loc_name}. The connecting train will leave from Platform #${variables.platform} in ${variables.transfer_window_min} minutes.`;
+          }
+          if (variables.dest) {
+            bikeCard.title = `🚴🏽 Rent a bike at ${variables.dest}`;
+            bikeCard.description = `Explore ${variables.dest} on two wheels using TwiliTransit Bikeshare.`;
+          }
+
+          // Apply image URLs from variables
+          if (variables.loc_image) {
+            metroCard.imageUrl = `https://forge-assets-5378.twil.io/twilitransit/${variables.loc_image}`;
+          }
+          if (variables.dest_image) {
+            bikeCard.imageUrl = `https://forge-assets-5378.twil.io/twilitransit/${variables.dest_image}`;
+          }
+
+          // Apply action URLs from variables
+          if (variables.route_map_url) {
+            metroCard.actions = [{ label: 'View route map', action: 'btn_4_1_route_map', url: variables.route_map_url }];
+          }
+          if (variables.bikeshare_url) {
+            bikeCard.actions = [{ label: 'Book your bike', action: 'btn_4_1_rent_bike', url: variables.bikeshare_url }];
+          }
+        }
+
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🚇 Metro Transfer Template Created Successfully!\n✅ Scene 4 metro transfer template registered\n✅ Metro transfer carousel sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'carousel',
+            content: carouselBody,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              cards: [metroCard, bikeCard]
+            }
+          }]
+        };
+      }
+      break;
+
     case 'build-step-31-trip-planning-template':
     case 'build-step-3-1-trip-planning-template':
       if (baseResult.success && (code.includes('createTripPlanningTemplate') || code.includes('twilio/card'))) {
@@ -466,12 +805,12 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
           { label: 'Yes, remind me', action: 'REMIND_YES' },
           { label: 'No thanks', action: 'REMIND_NO' }
         ];
-        
+
         // Parse the card title from code
         const titleMatch = code.match(/title:\s*['"`]([^'"`]+)['"`]/);
         if (titleMatch) {
           let dynamicTitle = titleMatch[1];
-          
+
           // Extract and apply variables
           const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
           if (variablesMatch) {
@@ -483,12 +822,12 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
           }
           cardTitle = dynamicTitle;
         }
-        
+
         // Parse the card body from code (improved regex to handle apostrophes and longer text)
         const bodyMatch = code.match(/body:\s*['"`]((?:[^'"`\\]|\\.)*?)['"`](?=\s*[,}])/);
         if (bodyMatch) {
           let dynamicBody = bodyMatch[1];
-          
+
           // Extract and apply variables
           const variablesMatch = code.match(/variables:\s*\{([^}]+)\}/);
           if (variablesMatch) {
@@ -500,7 +839,7 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
           }
           cardBody = dynamicBody;
         }
-        
+
         // Parse actions from code
         const actionsMatch = code.match(/actions:\s*\[([^\]]+)\]/s);
         if (actionsMatch) {
@@ -517,7 +856,7 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
             actions = parsedActions;
           }
         }
-        
+
         return {
           ...baseResult,
           output: `${baseResult.output}\n\n🎯 Trip Planning Template Created!\n✅ Scene 1 template registered\n✅ RCS card message sent to virtual phone`,
@@ -657,7 +996,56 @@ export async function executeWorkshopCode(stepId: string, code: string): Promise
         };
       }
       break;
-      
+
+    case 'build-step-6-scene-5-journey-wrap-up':
+      if (baseResult.success && (code.includes('createJourneyWrapUpTemplate') || code.includes('twilio/card'))) {
+        // Extract dynamic content from the actual code
+        let cardTitle = '🏁 Trip summary for Alex';
+        let cardBody = 'You are almost at your destination. Hope you had a pleasant journey.\n\nHow was your experience?';
+        let mediaUrl = 'https://forge-assets-5378.twil.io/twilitransit/trip-summary.pdf';
+        let actions = [
+          { label: 'Excellent', action: 'btn_5_1_excellent' },
+          { label: 'Average', action: 'btn_5_1_average' },
+          { label: 'Poor', action: 'btn_5_1_poor' }
+        ];
+
+        // Extract contentVariables to get the actual values
+        const variablesMatch = code.match(/contentVariables:\s*JSON\.stringify\(\s*\{([^}]+)\}/);
+        if (variablesMatch) {
+          const varsContent = variablesMatch[1];
+          const variables: Record<string, string> = {};
+          const varMatches = varsContent.matchAll(/['"`](\w+)['"`]:\s*['"`]([^'"`]+)['"`]/g);
+          for (const match of varMatches) {
+            variables[match[1]] = match[2];
+          }
+
+          // Apply variables to create the final content
+          if (variables.name) {
+            cardTitle = `🏁 Trip summary for ${variables.name}`;
+          }
+          if (variables.trip_summary_pdf) {
+            mediaUrl = `https://forge-assets-5378.twil.io/twilitransit/${variables.trip_summary_pdf}`;
+          }
+        }
+
+        return {
+          ...baseResult,
+          output: `${baseResult.output}\n\n🏁 Journey Wrap-up Template Created Successfully!\n✅ Scene 5 journey wrap-up template registered\n✅ Journey feedback message sent to virtual phone`,
+          phoneMessages: [{
+            id: '1',
+            type: 'rcs',
+            content: `${cardTitle}\n\n${cardBody}`,
+            timestamp: new Date(),
+            sender: 'bot',
+            metadata: {
+              quickReplies: actions.map(action => action.label),
+              mediaUrl: mediaUrl
+            }
+          }]
+        };
+      }
+      break;
+
     case 'journey-stage-1':
       if (baseResult.success && code.includes('sendRouteOptions')) {
         return {

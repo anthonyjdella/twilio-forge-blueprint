@@ -14,11 +14,13 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
   const [isTyping, setIsTyping] = useState(false);
   const [userInput, setUserInput] = useState('');
   const [isDarkMode, setIsDarkMode] = useState(true);
+  const [showBusinessProfile, setShowBusinessProfile] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  
-  // Check if we should show business contact profile view
-  const showBusinessProfile = messages.some(msg => msg.type === 'business_contact');
+  const shownBusinessMessageId = useRef<string | null>(null);
+
+  // Check if we have business contact message
+  const businessMessage = messages.find(msg => msg.type === 'business_contact');
 
   // Auto-scroll to bottom when new messages arrive - only within phone container
   const scrollToBottom = () => {
@@ -37,7 +39,54 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
   // Update messages when props change
   useEffect(() => {
     setAllMessages(messages);
+
+    // Reset to messaging UI when navigating to a new step (unless it's the RCS setup step)
+    const businessMessage = messages.find(msg => msg.type === 'business_contact');
+    const isRCSSetupStep = businessMessage?.metadata?.businessInfo?.businessId === 'twilitransit_rcs_001';
+
+    if (!isRCSSetupStep) {
+      setShowBusinessProfile(false);
+    }
   }, [messages]);
+
+  // Auto-show business profile when NEW business contact message is received
+  useEffect(() => {
+    if (businessMessage && businessMessage.id !== shownBusinessMessageId.current) {
+      shownBusinessMessageId.current = businessMessage.id;
+      // Only auto-show business profile for Build Step 1 RCS setup
+      // For other steps, let users manually click to view business profile
+      const isRCSSetupStep = businessMessage.metadata?.businessInfo?.businessId === 'twilitransit_rcs_001';
+      if (isRCSSetupStep) {
+        setShowBusinessProfile(true);
+      }
+    }
+  }, [businessMessage]);
+
+  // Handle back to chat view
+  const handleBackToChat = () => {
+    setShowBusinessProfile(false);
+  };
+
+  // Handle message button click
+  const handleMessageButtonClick = () => {
+    setShowBusinessProfile(false);
+    // Add a proper RCS welcome message to chat if not already there
+    if (businessMessage && !allMessages.find(msg => msg.id === `${businessMessage.id}-chat`)) {
+      const rcsMessage: PhoneMessage = {
+        id: `${businessMessage.id}-chat`,
+        type: 'text',
+        content: 'Welcome to TwiliTransit! 🚌 This is your first RCS message with full business branding. You can now receive rich, interactive messages with verified business information.',
+        timestamp: new Date(),
+        sender: 'bot'
+      };
+      setAllMessages(prev => [...prev, rcsMessage]);
+    }
+  };
+
+  // Handle business contact click (show profile)
+  const handleBusinessContactClick = () => {
+    setShowBusinessProfile(true);
+  };
 
   const handleSendMessage = () => {
     if (!userInput.trim()) return;
@@ -54,8 +103,86 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
     onUserMessage?.(userInput);
     setUserInput('');
     
-    // Simulate bot typing response
-    if (userInput.toLowerCase().includes('airport') || userInput.toLowerCase().includes('route')) {
+    // Step 4 webhook-like message handling with multiple content SID responses
+    const message = userInput.toLowerCase().trim();
+    
+    if (message.includes('plan') || message.includes('trip')) {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'carousel',
+          content: 'Hi Alex! 🚌 Welcome to TwiliTransit! Let\'s get you to Downtown Station.',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            cards: [
+              {
+                title: 'Trip Planning',
+                description: 'Smart route recommendations and scheduling',
+                imageUrl: '/Calendar.png',
+                actions: [
+                  { label: 'Plan Route', action: 'plan_route' },
+                  { label: 'Set Reminder', action: 'set_reminder' }
+                ]
+              },
+              {
+                title: 'Live Updates', 
+                description: 'Real-time delays and arrival notifications',
+                imageUrl: '/Holding phone.png',
+                actions: [
+                  { label: 'Track Bus', action: 'track_bus' }
+                ]
+              }
+            ]
+          }
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 2000);
+    } else if (message.includes('help')) {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'rcs',
+          content: 'Here are your options with TwiliTransit:',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            quickReplies: ['Plan Trip', 'Bus Reminder', 'Ferry Transfer', 'Journey Status']
+          }
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (message.includes('status') || message.includes('where')) {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🚢 You\'re currently on the ferry crossing. Next stop: Metro Connection at Pier 9. ETA: 8 minutes.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (message.includes('complete') || message.includes('done')) {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🎉 Journey complete! You\'ve arrived at Downtown Station. Thanks for using TwiliTransit!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (message.includes('airport') || message.includes('route')) {
       setIsTyping(true);
       setTimeout(() => {
         setIsTyping(false);
@@ -71,6 +198,20 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
         };
         setAllMessages(prev => [...prev, botResponse]);
       }, 2000);
+    } else {
+      // Default webhook response
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: 'Welcome to TwiliTransit! 🚌 Type "PLAN" to start your journey, or "HELP" for options.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
     }
   };
 
@@ -81,6 +222,7 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
   };
 
   const handleQuickReply = (reply: string) => {
+    console.log('🔘 Quick reply clicked:', reply);
     const newMessage: PhoneMessage = {
       id: Date.now().toString(),
       type: 'text',
@@ -114,6 +256,175 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
           id: (Date.now() + 1).toString(),
           type: 'text',
           content: 'No problem! Your trip details are saved. Have a great journey! 🚌',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Yes, I\'m here') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🚌 Great! Your bus is arriving now. Please have your boarding pass ready and wait for the doors to open.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'No, I changed my plans') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '📝 No worries! Your trip has been cancelled. Let me know if you need help planning a new route.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'View Map & Boarding Pass') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🗺️ Here\'s your boarding pass and route map. Bus #42 from Main St. to Downtown Station. Show this to the driver when boarding.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Plan Trip') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'carousel',
+          content: 'Perfect! Let\'s plan your journey with TwiliTransit.',
+          timestamp: new Date(),
+          sender: 'bot',
+          metadata: {
+            cards: [
+              {
+                title: 'Route Options',
+                description: 'Multiple routes to your destination',
+                imageUrl: '/Map location.png',
+                actions: [
+                  { label: 'Fastest Route', action: 'fastest_route' },
+                  { label: 'Scenic Route', action: 'scenic_route' }
+                ]
+              }
+            ]
+          }
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Bus Reminder') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🚌 Bus reminder set! You\'ll get notified 5 minutes before Bus #42 arrives at Main St. Stop.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Ferry Transfer') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '⛴️ Ferry transfer info: Board at Pier 7, depart in 12 minutes. Transfer to Metro Line at Pier 9.',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Journey Status') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '📍 Journey Status: Currently on Bus #42, next stop Ferry Terminal in 3 minutes. On schedule!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'GPS Tracking') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '📍 GPS Tracking: Add real-time vehicle locations, live ETAs, and route deviations. Perfect for showing buses on a map!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Payments') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '💳 Payment Integration: Add mobile ticketing, contactless payments, and digital wallets using Stripe, PayPal, or Apple Pay!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'Multi-language') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🌍 Multi-language Support: Use Twilio\'s translation services to support Spanish, French, Mandarin, and more for global transit!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'AI Routes') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🤖 AI Route Optimization: Use machine learning to suggest fastest routes based on traffic, weather, and historical data!',
+          timestamp: new Date(),
+          sender: 'bot'
+        };
+        setAllMessages(prev => [...prev, botResponse]);
+      }, 1500);
+    } else if (reply === 'API Integrations') {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const botResponse: PhoneMessage = {
+          id: (Date.now() + 1).toString(),
+          type: 'text',
+          content: '🔗 API Integrations: Connect with Google Maps, transit APIs, weather services, calendar apps, and IoT sensors for a complete ecosystem!',
           timestamp: new Date(),
           sender: 'bot'
         };
@@ -166,9 +477,14 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
         {showBusinessProfile ? (
           /* Business Contact Header */
           <div className={`px-4 py-3 flex items-center ${isDarkMode ? 'bg-gray-800 text-white' : 'bg-gray-50 text-gray-900'}`}>
-            <svg className="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <button
+              onClick={handleBackToChat}
+              className="p-1 mr-3 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
             <div className="flex-1">
               <h3 className="font-semibold">Contact info</h3>
             </div>
@@ -185,7 +501,12 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             <div className="flex-1">
-              <h3 className="font-semibold">TwiliTransit</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold">TwiliTransit</h3>
+                <svg className="w-4 h-4 text-blue-200" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.286.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              </div>
               <p className="text-white text-opacity-80 text-sm">Transportation Assistant</p>
             </div>
             <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
@@ -197,15 +518,22 @@ export default function PhoneSimulator({ messages = [], className = '', onUserMe
         {/* Content Area */}
         {showBusinessProfile ? (
           /* Business Profile Content */
-          <BusinessProfileView 
-            messages={allMessages} 
-            isDarkMode={isDarkMode} 
+          <BusinessProfileView
+            messages={allMessages}
+            isDarkMode={isDarkMode}
+            onMessageClick={handleMessageButtonClick}
           />
         ) : (
           /* Messages Area */
           <div className={`overflow-y-auto p-4 space-y-3 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-100'}`} style={{ height: '420px' }}>
             {allMessages.map((message) => (
-              <MessageBubble key={message.id} message={message} onQuickReply={handleQuickReply} isDarkMode={isDarkMode} />
+              <MessageBubble
+                key={message.id}
+                message={message}
+                onQuickReply={handleQuickReply}
+                isDarkMode={isDarkMode}
+                onBusinessContactClick={handleBusinessContactClick}
+              />
             ))}
             
             {isTyping && (
@@ -268,9 +596,10 @@ interface MessageBubbleProps {
   message: PhoneMessage;
   onQuickReply?: (reply: string) => void;
   isDarkMode?: boolean;
+  onBusinessContactClick?: () => void;
 }
 
-function MessageBubble({ message, onQuickReply, isDarkMode = false }: MessageBubbleProps) {
+function MessageBubble({ message, onQuickReply, isDarkMode = false, onBusinessContactClick }: MessageBubbleProps) {
   const isBot = message.sender === 'bot';
   
   if (message.type === 'rcs' && message.metadata?.quickReplies) {
@@ -282,7 +611,7 @@ function MessageBubble({ message, onQuickReply, isDarkMode = false }: MessageBub
   }
 
   if (message.type === 'business_contact' && message.metadata?.businessInfo) {
-    return <BusinessContactMessage message={message} isDarkMode={isDarkMode} />;
+    return <BusinessContactMessage message={message} isDarkMode={isDarkMode} onContactClick={onBusinessContactClick} />;
   }
 
   return (
@@ -298,16 +627,28 @@ function MessageBubble({ message, onQuickReply, isDarkMode = false }: MessageBub
           : 'bg-twilio-gradient text-white rounded-br-sm shadow-twilio'
       }`}>
         <p className="text-sm">{message.content}</p>
-        <div className={`text-xs mt-1 ${
-          isBot 
+        <div className={`text-xs mt-1 flex items-center gap-2 ${
+          isBot
             ? isDarkMode ? 'text-gray-300' : 'text-gray-600'
             : 'text-white text-opacity-80'
         }`}>
-          {new Date(message.timestamp).toLocaleTimeString('en-US', { 
-            hour: 'numeric', 
-            minute: '2-digit',
-            hour12: true 
-          })}
+          <span>
+            {new Date(message.timestamp).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            })}
+          </span>
+          {/* Read receipt checkmarks for all messages */}
+          <div className="flex items-center">
+            {/* Double checkmarks like WhatsApp/RCS */}
+            <svg className="w-3 h-3 text-blue-400 -mr-1" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+            <svg className="w-3 h-3 text-blue-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -324,7 +665,42 @@ function RCSMessage({ message, onQuickReply, isDarkMode = false }: MessageBubble
         isDarkMode ? 'bg-gray-700 text-white' : 'bg-white border border-accent-gray-light'
       }`}>
         <p className="text-sm mb-3">{message.content}</p>
-        
+
+        {/* Media attachment (PDF, images, etc.) */}
+        {message.metadata?.mediaUrl && (
+          <div className="mb-3">
+            <div className={`border rounded-lg p-3 ${isDarkMode ? 'border-gray-600 bg-gray-600' : 'border-gray-200 bg-gray-50'}`}>
+              <div className="flex items-center gap-2">
+                <div className="flex-shrink-0">
+                  {message.metadata.mediaUrl.includes('.pdf') ? (
+                    <svg className="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                    </svg>
+                  ) : (
+                    <svg className="w-8 h-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-xs font-medium truncate ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {message.metadata.mediaUrl.split('/').pop() || 'Attachment'}
+                  </p>
+                  <p className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>
+                    {message.metadata.mediaUrl.includes('.pdf') ? 'PDF Document' : 'Image'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => window.open(message.metadata?.mediaUrl, '_blank', 'noopener,noreferrer')}
+                  className="flex-shrink-0 text-xs text-blue-500 hover:text-blue-600 font-medium"
+                >
+                  View
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {message.metadata?.quickReplies && (
           <div className="flex flex-wrap gap-2">
             {message.metadata.quickReplies.map((reply, index) => (
@@ -338,13 +714,25 @@ function RCSMessage({ message, onQuickReply, isDarkMode = false }: MessageBubble
             ))}
           </div>
         )}
-        
-        <div className={`text-xs mt-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-          {new Date(message.timestamp).toLocaleTimeString('en-US', { 
-            hour: 'numeric', 
-            minute: '2-digit',
-            hour12: true 
-          })}
+
+        <div className={`text-xs mt-2 flex items-center gap-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+          <span>
+            {new Date(message.timestamp).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            })}
+          </span>
+          {/* Read receipt checkmarks */}
+          <div className="flex items-center">
+            {/* Double checkmarks like WhatsApp/RCS */}
+            <svg className="w-3 h-3 text-blue-400 -mr-1" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+            <svg className="w-3 h-3 text-blue-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -363,20 +751,32 @@ function CarouselMessage({ message, onQuickReply, isDarkMode = false }: MessageB
         <p className="text-sm mb-3">{message.content}</p>
         
         <CarouselStack cards={message.metadata?.cards || []} onQuickReply={onQuickReply} isDarkMode={isDarkMode} />
-        
-        <div className={`text-xs mt-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-          {new Date(message.timestamp).toLocaleTimeString('en-US', { 
-            hour: 'numeric', 
-            minute: '2-digit',
-            hour12: true 
-          })}
+
+        <div className={`text-xs mt-2 flex items-center gap-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+          <span>
+            {new Date(message.timestamp).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            })}
+          </span>
+          {/* Read receipt checkmarks */}
+          <div className="flex items-center">
+            {/* Double checkmarks like WhatsApp/RCS */}
+            <svg className="w-3 h-3 text-blue-400 -mr-1" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+            <svg className="w-3 h-3 text-blue-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function BusinessContactMessage({ message, isDarkMode = false }: MessageBubbleProps) {
+function BusinessContactMessage({ message, isDarkMode = false, onContactClick }: MessageBubbleProps & { onContactClick?: () => void }) {
   const businessInfo = message.metadata?.businessInfo;
   
   if (!businessInfo) return null;
@@ -384,7 +784,10 @@ function BusinessContactMessage({ message, isDarkMode = false }: MessageBubblePr
   return (
     <div className="w-full max-w-sm lg:max-w-lg">
       {/* Business Contact Header - mimics RCS business profile view */}
-      <div className={`rounded-2xl overflow-hidden shadow-lg ${isDarkMode ? 'bg-gray-800' : 'bg-white border border-gray-200'}`}>
+      <div
+        className={`rounded-2xl overflow-hidden shadow-lg cursor-pointer transition-transform hover:scale-[1.02] ${isDarkMode ? 'bg-gray-800' : 'bg-white border border-gray-200'}`}
+        onClick={onContactClick}
+      >
         {/* Banner Image */}
         <div className="relative h-20 bg-gradient-to-r from-blue-500 to-purple-600 overflow-hidden">
           <div className="absolute inset-0 bg-black/20"></div>
@@ -412,8 +815,8 @@ function BusinessContactMessage({ message, isDarkMode = false }: MessageBubblePr
         
         {/* Business Info */}
         <div className="p-4">
-          <p className={`text-sm mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-            {businessInfo.description}
+          <p className={`text-sm mb-3 ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+            {message.content}
           </p>
           
           {/* Action Buttons */}
@@ -457,9 +860,10 @@ function BusinessContactMessage({ message, isDarkMode = false }: MessageBubblePr
 interface BusinessProfileViewProps {
   messages: PhoneMessage[];
   isDarkMode: boolean;
+  onMessageClick?: () => void;
 }
 
-function BusinessProfileView({ messages, isDarkMode }: BusinessProfileViewProps) {
+function BusinessProfileView({ messages, isDarkMode, onMessageClick }: BusinessProfileViewProps) {
   const businessMessage = messages.find(msg => msg.type === 'business_contact');
   const businessInfo = businessMessage?.metadata?.businessInfo;
   
@@ -507,7 +911,10 @@ function BusinessProfileView({ messages, isDarkMode }: BusinessProfileViewProps)
         
         {/* Action Buttons */}
         <div className="flex gap-2 mb-4">
-          <button className="flex-1 bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-full text-sm font-medium transition-colors flex items-center justify-center gap-1">
+          <button
+            onClick={onMessageClick}
+            className="flex-1 bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-full text-sm font-medium transition-colors flex items-center justify-center gap-1"
+          >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
@@ -588,8 +995,12 @@ function CarouselStack({ cards, onQuickReply, isDarkMode }: CarouselStackProps) 
     }
   };
 
+  // Determine if we have ferry cards (with more content) to adjust height
+  const hasFerryCard = cards.some(card => card.title?.includes('Ferry transfer'));
+  const carouselHeight = hasFerryCard ? 'h-72' : 'h-48';
+
   return (
-    <div className="relative h-48 mb-2">
+    <div className={`relative ${carouselHeight} mb-2`}>
       {/* Card Stack */}
       <div 
         className="relative w-full h-full overflow-hidden cursor-grab select-none"
@@ -618,15 +1029,15 @@ function CarouselStack({ cards, onQuickReply, isDarkMode }: CarouselStackProps) 
                 opacity: position === 0 ? 1 : 0.8 - (position * 0.2),
               }}
             >
-              <div className={`border rounded-lg p-4 h-full shadow-lg ${
+              <div className={`border rounded-lg p-4 h-full shadow-lg flex flex-col ${
                 isDarkMode ? 'border-gray-600 bg-gray-700' : 'border-gray-200 bg-white'
               }`}>
                 {card.imageUrl && (
-                  <div className="w-full h-24 rounded mb-3 overflow-hidden">
-                    <img 
-                      src={card.imageUrl} 
+                  <div className={`w-full rounded mb-3 overflow-hidden ${card.title?.includes('Ferry transfer') ? 'h-20' : 'h-24'}`}>
+                    <img
+                      src={card.imageUrl}
                       alt={card.title}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${card.title?.includes('Ferry transfer') ? 'object-contain bg-white' : 'object-cover'}`}
                       onError={(e) => {
                         const target = e.target as HTMLImageElement;
                         target.style.display = 'none';
@@ -642,12 +1053,12 @@ function CarouselStack({ cards, onQuickReply, isDarkMode }: CarouselStackProps) 
                   </div>
                 )}
                 <h4 className="font-semibold text-sm mb-2">{card.title}</h4>
-                <p className={`text-xs leading-relaxed mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                <p className={`text-xs leading-relaxed flex-grow ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                   {card.description}
                 </p>
-                
+
                 {card.actions && (
-                  <div className="flex flex-col gap-2 mt-auto">
+                  <div className="flex flex-col gap-2 mt-2">
                     {card.actions.map((action: any, actionIndex: number) => (
                       <button
                         key={actionIndex}

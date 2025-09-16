@@ -13,6 +13,7 @@ import MarkdownRenderer from '@/components/MarkdownRenderer';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { executeWorkshopCode } from '@/utils/codeExecutor';
 import { CodeExecutionResult, PhoneMessage } from '@/types';
+import { getTemplateCodeByStepId } from '@/config/templateCodes';
 
 export default function Home() {
   const { progress, setCurrentStep, markStepCompleted } = useProgressStore();
@@ -161,62 +162,96 @@ async function createTripPlanningTemplate() {
   }
 }`;
 
-  // Template code for Build Step 3.2 - Bus Boarding Template (matches GitHub content exactly)
-  const busBoardingTemplateCode = `// Scene 2: Bus Boarding - Alex's reminder time arrives
+  // Template code for Build Step 3.2 - Bus Boarding Template (from Postman collection)
+  const busBoardingTemplateCode = `// Build Step 3: Scene 2 - Bus Boarding Template
+// Create a bus boarding reminder content template using Twilio's Content Template Builder API
+
+const client = require('twilio')(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
 async function createBusReminderTemplate() {
-  const contentData = {
-    friendly_name: "scene2_bus_reminder",
-    language: "en", 
-    variables: {
-      "1": "Alex",
-      "2": "12",
-      "3": "Bay 18"
-    },
-    types: {
-      "twilio/card": {
-        title: "🚌 Bus Alert for {{1}}",
-        body: "Your bus (#{{2}}) is arriving in 5 minutes at {{3}}. Let us know when you arrive!",
-        actions: [
-          {
-            type: "reply",
-            title: "Yes, I'm here",
-            payload: "ARRIVED_BUS"
-          },
-          {
-            type: "reply",
-            title: "No, I changed my plans",
-            payload: "CHANGED_PLANS"
-          },
-          {
-            type: "url",
-            title: "View Map & Boarding Pass",
-            url: "https://maps.google.com/?q=Main+St+Bus+Stop"
-          }
-        ]
-      },
-      "twilio/text": {
-        body: "{{1}}, your bus (#{{2}}) arrives in 5 minutes at {{3}}. Reply 'Yes, I'm here' when you arrive or 'No, I changed my plans' if needed."
-      }
-    }
-  };
+  console.log('🚌 Creating TwiliTransit Scene 2 Bus Boarding Reminder Template...');
 
   try {
-    const response = await fetch('https://content.twilio.com/v1/Content', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': \`Basic \${Buffer.from(\`\${process.env.TWILIO_ACCOUNT_SID}:\${process.env.TWILIO_AUTH_TOKEN}\`).toString('base64')}\`
+    // Create Content Template using Twilio Content Template Builder API
+    const contentTemplate = await client.content.v1.contents.create({
+      friendlyName: 'twilitransit_scene_2_1_reminder',
+      language: 'en',
+      variables: {
+        'name': 'Alex',
+        'bus_number': '12A',
+        'bus_bay': '2',
+        'start_loc': 'Main St. Bus Stop'
       },
-      body: JSON.stringify(contentData)
+      types: {
+        // Bus Boarding Card Content Type
+        'twilio/card': {
+          title: '🚌 Bus alert for {{name}}',
+          body: 'Your bus (#{{bus_number}}) is arriving in 5 minutes at bus bay {{bus_bay}}.',
+          subtitle: 'Let us know once you arrive.',
+          actions: [
+            {
+              type: 'reply',
+              title: 'Yes, I\\'m here',
+              payload: 'btn_2_1_yes'
+            },
+            {
+              type: 'reply',
+              title: 'No, I changed my plans',
+              payload: 'btn_2_1_no'
+            }
+          ]
+        },
+        // Text fallback
+        'text/plain': {
+          body: '🚌 Bus alert for {{name}}\\n\\nYour bus (#{{bus_number}}) is arriving in 5 minutes at bus bay {{bus_bay}}.\\n\\nLet us know once you arrive.\\n\\nReply YES if you\\'re there or NO if you changed plans.'
+        }
+      }
     });
-    
-    const responseData = await response.json();
-    console.log('Scene 2 - Bus reminder template created:', responseData.sid);
-    return responseData.sid;
+
+    console.log('✅ Bus Boarding Template Created Successfully!');
+    console.log('📋 Template Details:');
+    console.log('   - Template SID:', contentTemplate.sid);
+    console.log('   - Template Name: twilitransit_scene_2_1_reminder');
+    console.log('   - Language: English');
+    console.log('   - Content Type: Card with Text Fallback');
+    console.log('   - Variables: name, bus_number, bus_bay, start_loc');
+
+    // Test sending the template
+    console.log('\\n📱 Testing template with sample data...');
+    const testMessage = await client.messages.create({
+      from: '+14155551234', // Your Twilio number
+      to: '+15551234567',   // Test number
+      contentSid: contentTemplate.sid,
+      contentVariables: JSON.stringify({
+        'name': 'Alex',
+        'bus_number': '12A',
+        'bus_bay': '2',
+        'start_loc': 'Main St. Bus Stop'
+      })
+    });
+
+    console.log('✅ Test message sent:', testMessage.sid);
+    console.log('\\n🎉 Scene 2 Bus Boarding Template is ready for production!');
+
+    return {
+      templateSid: contentTemplate.sid,
+      testMessageSid: testMessage.sid
+    };
+
   } catch (error) {
-    console.error('Error creating content template:', error.message);
+    console.error('❌ Error creating bus boarding template:', error.message);
+    throw error;
   }
-}`;
+}
+
+// Execute the function
+createBusReminderTemplate()
+  .then(result => {
+    console.log('🚀 Bus boarding template creation completed:', result);
+  })
+  .catch(error => {
+    console.error('💥 Bus boarding template creation failed:', error);
+  });`;
 
   // Interactive coding state
   const [currentCode, setCurrentCode] = useState(currentStep?.codeSnippet || '');
@@ -752,10 +787,13 @@ async function createBusReminderTemplate() {
                                               className="w-full min-w-0"
                                               currentStepId={currentStep?.id}
                                               templateCode={
-                                                currentStep?.id === 'build-step-3-content-templates-overview' ? contentTemplateCode :
+                                                // First try to get template code from templateCodes.ts
+                                                currentStep?.id ? getTemplateCodeByStepId(currentStep.id)?.code ||
+                                                // Fallback to hardcoded templates for backward compatibility
+                                                (currentStep?.id === 'build-step-3-content-templates-overview' ? contentTemplateCode :
                                                 (currentStep?.id === 'build-step-31-trip-planning-template' || currentStep?.id === 'build-step-3-1-trip-planning-template') ? tripPlanningTemplateCode :
-                                                (currentStep?.id === 'build-step-32-bus-boarding-template' || currentStep?.id === 'build-step-3-2-bus-boarding-template') ? busBoardingTemplateCode :
-                                                undefined
+                                                (currentStep?.id === 'build-step-32-bus-boarding-template' || currentStep?.id === 'build-step-3-2-bus-boarding-template' || currentStep?.id === 'build-step-3-scene-2-bus-boarding') ? busBoardingTemplateCode :
+                                                currentStep?.codeSnippet) : undefined
                                               }
                                           />
                                       </div>

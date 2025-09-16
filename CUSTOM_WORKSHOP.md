@@ -30,7 +30,7 @@ export const GITHUB_CONFIG = {
 ```
 
 **Currently using:** `kaustavdm/forge-messaging-reimagined` (working example)
-git 
+git O
 ## That's It!
 
 Your app will now:

@@ -49,14 +49,26 @@ export default function CodeEditor({
     onCodeChange?.('');
   };
 
+  // Debug: Log step ID and template code availability
+  // console.log('CodeEditor Debug:', { currentStepId, hasTemplateCode: !!templateCode });
+  
   // Check if this is a step that should show the Load Template button
-  const showLoadTemplateButton = (
+  // More flexible matching for any build step with template code
+  const showLoadTemplateButton = templateCode && currentStepId && (
+    currentStepId.includes('build-step') ||
+    currentStepId.includes('content-template') ||
+    currentStepId.includes('webhook') ||
+    currentStepId.includes('scene') ||
+    // Original specific IDs for backward compatibility
     currentStepId === 'build-step-3-content-templates-overview' ||
     currentStepId === 'build-step-31-trip-planning-template' ||
     currentStepId === 'build-step-3-1-trip-planning-template' ||
     currentStepId === 'build-step-32-bus-boarding-template' ||
-    currentStepId === 'build-step-3-2-bus-boarding-template'
-  ) && templateCode;
+    currentStepId === 'build-step-3-2-bus-boarding-template' ||
+    currentStepId === 'build-step-4-webhook-handler' ||
+    currentStepId === 'build-step-4' ||
+    currentStepId === 'step-4-webhook-handler'
+  );
 
   const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
@@ -101,25 +113,13 @@ export default function CodeEditor({
         </div>
         
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 capitalize">{language}</span>
-          {onRunCode && (
+          <span className="text-xs text-gray-500 capitalize">{language === 'javascript' ? 'JS' : language}</span>
+          {showLoadTemplateButton && (
             <button
-              onClick={handleRunCode}
-              disabled={isRunning}
-              className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-                isRunning
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-blue-500 text-white hover:bg-blue-600'
-              }`}
+              onClick={handleLoadTemplate}
+              className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 transition-colors font-medium"
             >
-              {isRunning ? (
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                  Running...
-                </div>
-              ) : (
-                'Run Code'
-              )}
+              Load Template Code
             </button>
           )}
         </div>
@@ -165,37 +165,26 @@ export default function CodeEditor({
           >
             Clear Code
           </button>
-          <div className="flex items-center gap-2">
-            {showLoadTemplateButton ? (
-              <button
-                onClick={handleLoadTemplate}
-                className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 transition-colors font-medium"
-              >
-                Load Template Code
-              </button>
-            ) : onRunCode ? (
-              <button
-                onClick={handleRunCode}
-                disabled={isRunning}
-                className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
-                  isRunning
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-blue-500 text-white hover:bg-blue-600'
-                }`}
-              >
-                {isRunning ? (
-                  <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                    Running...
-                  </div>
-                ) : (
-                  'Run Code'
-                )}
-              </button>
-            ) : (
-              <span>Press Ctrl+S to save</span>
-            )}
-          </div>
+          {onRunCode && (
+            <button
+              onClick={handleRunCode}
+              disabled={isRunning}
+              className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                isRunning
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-blue-500 text-white hover:bg-blue-600'
+              }`}
+            >
+              {isRunning ? (
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                  Running...
+                </div>
+              ) : (
+                'Run Code'
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
